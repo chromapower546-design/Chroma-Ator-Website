@@ -1,4 +1,4 @@
-// Chroma-Ator Luxury Power Systems - Application Core
+﻿// Chroma-Ator Luxury Power Systems - Application Core
 (function () {
   const LOCAL_PRODUCT_PHOTOS = {
     'gas-generators': '/images/gas-generator-set.jpg',
@@ -13,35 +13,35 @@
     generator: {
       label: 'Gas Generator',
       name: 'Chroma-Ator Gas Generator',
-      spec: '5 kVA – 20 MW • CNG / PNG / Bio-Gas',
+      spec: '5 kVA â€“ 20 MW â€¢ CNG / PNG / Bio-Gas',
       image: '/images/360-generator.jpg',
       alt: 'Chroma-Ator gas generator set'
     },
     engine: {
       label: 'Gas Engine',
       name: 'Chroma-Ator Gas Engine',
-      spec: '10–70 HP • CPCB Approved • CNG / PNG / Bio-Gas',
+      spec: '10â€“70 HP â€¢ CPCB Approved â€¢ CNG / PNG / Bio-Gas',
       image: '/images/360-engine.jpg',
       alt: 'Chroma-Ator gas engine'
     },
     dfs: {
       label: 'Dual-Fuel System',
       name: 'Chroma-Ator Dual-Fuel System',
-      spec: 'Up to 70% diesel saving • No engine modification',
+      spec: 'Up to 70% diesel saving â€¢ No engine modification',
       image: '/images/360-dfs.jpg',
       alt: 'Chroma-Ator dual-fuel system'
     },
     cdu: {
       label: 'Composite Dispensing Unit',
       name: 'Chroma-Ator Composite Dispensing Unit (CDU)',
-      spec: 'PESO Approved • Storage, booster and dispenser in one',
+      spec: 'PESO Approved â€¢ Storage, booster and dispenser in one',
       image: '/images/360-cdu.jpg',
       alt: 'Chroma-Ator composite dispensing unit'
     },
     mru: {
       label: 'Mobile Refuelling Unit',
       name: 'Chroma-Ator Mobile Refuelling Unit (MRU)',
-      spec: 'PESO Approved • Around 2,000 kg gas payload',
+      spec: 'PESO Approved â€¢ Around 2,000 kg gas payload',
       image: '/images/360-mru.jpg',
       alt: 'Chroma-Ator mobile refuelling unit'
     }
@@ -78,9 +78,6 @@
     products: withLocalProductPhotos(window.CHROMA_PRODUCTS || []),
     selectedProduct: null,
     productCategory: 'all',
-    adminToken: localStorage.getItem('chroma_admin_token') || null,
-    adminUser: null,
-    adminTab: 'enquiries',
     catalogProduct: null,
     catalogPage: 0,
     catalogOpen: false,
@@ -124,7 +121,7 @@
     tagline: "Powering a Cleaner, More Efficient Future",
     corporateAddress: "G-85, Preet Vihar, New Delhi - 110092, India",
     corporateMapQuery: "Chroma Power Systems India Private Limited, G-85, Preet Vihar, New Delhi 110092",
-    manufacturingAddress: "F-337, RICO Industrial Growth Centre Extension, Dholpur, Rajasthan, India",
+    manufacturingAddress: "F-377, RICO Industrial Growth Centre Extension, Dholpur, Rajasthan, India",
     international: {
       company: "CHROMA-ATOR INTERNATIONAL FZ LLC",
       office: "Compass Building - Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates",
@@ -135,20 +132,15 @@
       email: "parushi@chroma-ator.com"
     },
     sales: {
-      phones: ["+91 9811194542", "+91 9350679448"],
-      emails: ["sales@chroma-ator.com", "kamal@chroma-ator.com"]
-    },
-    engineer: {
-      name: "Shashikant Triwari",
-      phones: ["+91 9218043940"],
-      email: "shashikant@chroma-ator.com"
+      phones: ["+91 9811194542"],
+      emails: ["sales@chroma-ator.com"]
     },
     service: {
-      phones: ["+91 9350679448", "+91 9350508019"],
-      email: "kamal@chroma-ator.com"
+      phones: ["+91 9350679446"],
+      email: "services@chroma-ator.com"
     },
-    emails: ["sales@chroma-ator.com", "kamal@chroma-ator.com", "parushi@chroma-ator.com", "shashikant@chroma-ator.com"],
-    phones: ["+91 9811194542", "+91 9350679448", "+91 9218043940", "+91 9350508019", "+971 585996045", "+91 9811404342"]
+    emails: ["sales@chroma-ator.com", "parushi@chroma-ator.com"],
+    phones: ["+91 9811194542", "+91 9350679446", "+971 585996045", "+91 9811404342"]
   };
 
   const contactPhone = phone => `<a href="tel:${String(phone).replace(/[^\d+]/g, '')}">${phone}</a>`;
@@ -158,20 +150,20 @@
   const INDUSTRY_SECTORS = window.CHROMA_INDUSTRIES || [];
 
   const INTERNATIONAL_NODES = [
-    { name: 'Dholpur, India · Manufacturing', shortName: 'India', type: 'office', lat: 26.7025, lon: 77.8930 },
-    { name: 'Ras Al Khaimah, UAE · International Office', shortName: 'UAE office', type: 'office', lat: 25.7895, lon: 55.9432 },
-    { name: 'Toronto, Canada · Customer', shortName: 'Canada', type: 'customer', lat: 43.6532, lon: -79.3832 },
-    { name: 'Monrovia, Liberia · Customer', shortName: 'Liberia', type: 'customer', lat: 6.3156, lon: -10.8074 },
-    { name: 'Brazzaville, Republic of the Congo · Customer', shortName: 'Republic of Congo', type: 'customer', lat: -4.2634, lon: 15.2429 },
-    { name: 'Johannesburg, South Africa · Customer', shortName: 'South Africa', type: 'customer', lat: -26.2041, lon: 28.0473 },
-    { name: 'Kampala, Uganda · Customer', shortName: 'Uganda', type: 'customer', lat: 0.3476, lon: 32.5825 },
-    { name: 'Dhaka, Bangladesh · Customer', shortName: 'Bangladesh', type: 'customer', lat: 23.8103, lon: 90.4125 },
-    { name: 'Dubai, UAE · Customer', shortName: 'Dubai customer', type: 'customer', lat: 25.2048, lon: 55.2708, screenOffsetX: 7 },
-    { name: 'Manila, Philippines · Customer', shortName: 'Philippines', type: 'customer', lat: 14.5995, lon: 120.9842 },
-    { name: 'Dar es Salaam, Tanzania · Customer', shortName: 'Tanzania', type: 'customer', lat: -6.7924, lon: 39.2083 },
-    { name: 'Lagos, Nigeria · Customer', shortName: 'Nigeria', type: 'customer', lat: 6.5244, lon: 3.3792 },
-    { name: 'Addis Ababa, Ethiopia · Customer', shortName: 'Ethiopia', type: 'customer', lat: 8.9806, lon: 38.7578 },
-    { name: 'Tegucigalpa, Honduras · Customer', shortName: 'Honduras', type: 'customer', lat: 14.0723, lon: -87.1921 }
+    { name: 'Dholpur, India  ·  Manufacturing', shortName: 'India', type: 'office', lat: 26.7025, lon: 77.8930 },
+    { name: 'Ras Al Khaimah, UAE  ·  International Office', shortName: 'UAE office', type: 'office', lat: 25.7895, lon: 55.9432 },
+    { name: 'Toronto, Canada  ·  Customer', shortName: 'Canada', type: 'customer', lat: 43.6532, lon: -79.3832 },
+    { name: 'Monrovia, Liberia  ·  Customer', shortName: 'Liberia', type: 'customer', lat: 6.3156, lon: -10.8074 },
+    { name: 'Brazzaville, Republic of the Congo  ·  Customer', shortName: 'Republic of Congo', type: 'customer', lat: -4.2634, lon: 15.2429 },
+    { name: 'Johannesburg, South Africa  ·  Customer', shortName: 'South Africa', type: 'customer', lat: -26.2041, lon: 28.0473 },
+    { name: 'Kampala, Uganda  ·  Customer', shortName: 'Uganda', type: 'customer', lat: 0.3476, lon: 32.5825 },
+    { name: 'Dhaka, Bangladesh  ·  Customer', shortName: 'Bangladesh', type: 'customer', lat: 23.8103, lon: 90.4125 },
+    { name: 'Dubai, UAE  ·  Customer', shortName: 'Dubai customer', type: 'customer', lat: 25.2048, lon: 55.2708, screenOffsetX: 7 },
+    { name: 'Manila, Philippines  ·  Customer', shortName: 'Philippines', type: 'customer', lat: 14.5995, lon: 120.9842 },
+    { name: 'Dar es Salaam, Tanzania  ·  Customer', shortName: 'Tanzania', type: 'customer', lat: -6.7924, lon: 39.2083 },
+    { name: 'Lagos, Nigeria  ·  Customer', shortName: 'Nigeria', type: 'customer', lat: 6.5244, lon: 3.3792 },
+    { name: 'Addis Ababa, Ethiopia  ·  Customer', shortName: 'Ethiopia', type: 'customer', lat: 8.9806, lon: 38.7578 },
+    { name: 'Tegucigalpa, Honduras  ·  Customer', shortName: 'Honduras', type: 'customer', lat: 14.0723, lon: -87.1921 }
   ];
 
   // Initialization
@@ -283,6 +275,28 @@
       if ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u'].includes(e.key.toLowerCase())) {
         e.preventDefault();
       }
+      // Block DevTools shortcuts while catalog is open
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+      }
+      if (e.key === 'F12') { e.preventDefault(); }
+      // Block PrintScreen â€” hide catalog immediately so OS capture gets a blank
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        const viewer = document.getElementById('catalog-viewer');
+        const dialog = document.querySelector('.catalog-dialog');
+        const target = dialog || viewer;
+        if (target) {
+          target.style.visibility = 'hidden';
+          target.style.opacity = '0';
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            setTimeout(() => {
+              target.style.visibility = '';
+              target.style.opacity = '';
+            }, 100);
+          }));
+        }
+      }
       if (e.key === 'ArrowRight') { e.preventDefault(); nextCatalogPage(); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); prevCatalogPage(); }
     });
@@ -333,7 +347,10 @@
         renderProductsView();
         break;
       case 'product':
-        renderProductDetailView(param);
+        renderProductsView();
+        setupScrollReveals();
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => openCatalog(param), 50);
         break;
       case 'catalogs':
         renderCatalogsView();
@@ -366,9 +383,6 @@
       case 'contact':
         renderContactView();
         break;
-      case 'admin':
-        renderAdminView();
-        break;
       case 'legal':
         renderLegalView();
         break;
@@ -400,7 +414,7 @@
           <!-- Status Pill -->
         <div class="home-hero-status inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 backdrop-blur-md mb-8">
             <span class="w-2.5 h-2.5 rounded-full bg-neon-emerald shadow-[0_0_10px_#00e676]"></span>
-            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 • Gas Engines, Generators &amp; CNG Equipment</span>
+            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 â€¢ Gas Engines, Generators &amp; CNG Equipment</span>
           </div>
 
           <!-- Main Heading -->
@@ -412,7 +426,7 @@
           </h1>
 
           <p class="text-lg sm:text-xl text-muted max-w-3xl mb-10 font-normal leading-relaxed">
-            Chroma-Ator has manufactured gas engines, gas generators and clean-fuel equipment since 1995. Our range covers 5 kVA to 20 MW gas generators, 10–70 HP CPCB-approved engines, dual-fuel systems and PESO-approved CNG refuelling equipment.
+            Chroma-Ator has manufactured gas engines, gas generators and clean-fuel equipment since 1995. Our range covers 5 kVA to 20 MW gas generators, 10â€“70 HP CPCB-approved engines, dual-fuel systems and PESO-approved CNG refuelling equipment.
           </p>
 
           <!-- Action Buttons -->
@@ -438,7 +452,7 @@
             <span class="certification-mark">CPCB Approved Engines</span>
             <span class="certification-mark">PESO Approved CNG Equipment</span>
             <span class="certification-mark">Patented CDU</span>
-            <span class="certification-mark">Patent Applied · Dual Fuel &amp; MRU</span>
+            <span class="certification-mark">Patent Applied  ·  Dual Fuel &amp; MRU</span>
             <span class="certification-mark">Since 1995</span>
             <span class="certification-mark">~5,000 Generators / Year</span>
           </div>
@@ -449,20 +463,20 @@
       <div class="border-y border-white/10 bg-forest/40 py-3.5 overflow-hidden">
         <div class="marquee-track">
           <div class="marquee-content font-mono text-xs text-muted uppercase tracking-widest">
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> Gas Generators 5 kVA – 20 MW</span>
-            <span class="flex items-center gap-2"><span class="text-gold">●</span> Gas Engines 10 – 70 HP · CPCB Approved</span>
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> Dual Fuel · Up to 70% Diesel Saving</span>
-            <span class="flex items-center gap-2"><span class="text-pearl">●</span> World's First Composite Dispensing Unit</span>
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> PESO Approved MRU &amp; CDU</span>
-            <span class="flex items-center gap-2"><span class="text-gold">●</span> Exports to Middle East, Southeast Asia, Africa &amp; Europe</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> Gas Generators 5 kVA â€“ 20 MW</span>
+            <span class="flex items-center gap-2"><span class="text-gold">â—</span> Gas Engines 10 â€“ 70 HP  ·  CPCB Approved</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> Dual Fuel  ·  Up to 70% Diesel Saving</span>
+            <span class="flex items-center gap-2"><span class="text-pearl">â—</span> World's First Composite Dispensing Unit</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> PESO Approved MRU &amp; CDU</span>
+            <span class="flex items-center gap-2"><span class="text-gold">â—</span> Exports to Middle East, Southeast Asia, Africa &amp; Europe</span>
           </div>
           <div class="marquee-content font-mono text-xs text-muted uppercase tracking-widest" aria-hidden="true">
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> Gas Generators 5 kVA – 20 MW</span>
-            <span class="flex items-center gap-2"><span class="text-gold">●</span> Gas Engines 10 – 70 HP · CPCB Approved</span>
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> Dual Fuel · Up to 70% Diesel Saving</span>
-            <span class="flex items-center gap-2"><span class="text-pearl">●</span> World's First Composite Dispensing Unit</span>
-            <span class="flex items-center gap-2"><span class="text-neon-emerald">●</span> PESO Approved MRU &amp; CDU</span>
-            <span class="flex items-center gap-2"><span class="text-gold">●</span> Exports to Middle East, Southeast Asia, Africa &amp; Europe</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> Gas Generators 5 kVA â€“ 20 MW</span>
+            <span class="flex items-center gap-2"><span class="text-gold">â—</span> Gas Engines 10 â€“ 70 HP  ·  CPCB Approved</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> Dual Fuel  ·  Up to 70% Diesel Saving</span>
+            <span class="flex items-center gap-2"><span class="text-pearl">â—</span> World's First Composite Dispensing Unit</span>
+            <span class="flex items-center gap-2"><span class="text-neon-emerald">â—</span> PESO Approved MRU &amp; CDU</span>
+            <span class="flex items-center gap-2"><span class="text-gold">â—</span> Exports to Middle East, Southeast Asia, Africa &amp; Europe</span>
           </div>
         </div>
       </div>
@@ -476,7 +490,7 @@
               Our Products
             </h2>
             <p class="text-muted mt-3 text-base">
-              Gas generators, gas engines, dual-fuel systems and CNG refuelling equipment — designed, manufactured and supported by Chroma-Ator.
+              Gas generators, gas engines, dual-fuel systems and CNG refuelling equipment â€” designed, manufactured and supported by Chroma-Ator.
             </p>
           </div>
 
@@ -495,7 +509,7 @@
                     <p class="text-sm text-muted mt-3 line-clamp-3 leading-relaxed">${p.description}</p>
                   </div>
                   <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                    <a href="#product/${p.slug}" class="text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
+                    <a href="#product/${p.slug}" onclick="event.preventDefault();window.ChromaApp.openCatalog('${p.slug}')" class="text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
                       <span>View Specifications</span>
                       <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </a>
@@ -537,7 +551,7 @@
                   <div>
                     <h4 class="font-bold text-pearl text-sm">${CONTACT.international.company}</h4>
                     <p class="text-xs text-muted mt-1 leading-relaxed">International Business Office<br />${CONTACT.international.office}</p>
-                    <p class="text-xs font-mono text-neon-emerald mt-2">Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join(' · ')}</p>
+                    <p class="text-xs font-mono text-neon-emerald mt-2">Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join('  ·  ')}</p>
                     <p class="text-xs font-mono text-neon-emerald mt-1">${contactEmail(CONTACT.international.email)}</p>
                   </div>
                 </div>
@@ -546,9 +560,8 @@
                   <div class="w-8 h-8 rounded-full bg-neon-emerald/20 flex items-center justify-center text-neon-emerald font-bold text-[10px] shrink-0 mt-0.5">IN</div>
                   <div class="space-y-2">
                     <h4 class="font-bold text-pearl text-sm">India Contact Details</h4>
-                    <p class="text-xs text-muted leading-relaxed"><span class="font-mono uppercase tracking-wider text-pearl">Sales:</span> ${CONTACT.sales.phones.map(contactPhone).join(' · ')}<br />${CONTACT.sales.emails.map(contactEmail).join(' · ')}</p>
-                    <p class="text-xs text-muted leading-relaxed"><span class="font-mono uppercase tracking-wider text-pearl">Engineer:</span> ${CONTACT.engineer.name}<br />${CONTACT.engineer.phones.map(contactPhone).join(' · ')} · ${contactEmail(CONTACT.engineer.email)}</p>
-                    <p class="text-xs text-muted leading-relaxed"><span class="font-mono uppercase tracking-wider text-pearl">Service:</span> ${CONTACT.service.phones.map(contactPhone).join(' · ')}<br />${contactEmail(CONTACT.service.email)}</p>
+                    <p class="text-xs text-muted leading-relaxed"><span class="font-mono uppercase tracking-wider text-pearl">Sales:</span> ${CONTACT.sales.phones.map(contactPhone).join('  ·  ')}<br />${CONTACT.sales.emails.map(contactEmail).join('  ·  ')}</p>
+                    <p class="text-xs text-muted leading-relaxed"><span class="font-mono uppercase tracking-wider text-pearl">Service:</span> ${CONTACT.service.phones.map(contactPhone).join('  ·  ')}<br />${contactEmail(CONTACT.service.email)}</p>
                   </div>
                 </div>
               </div>
@@ -559,32 +572,10 @@
               <div class="globe-stage relative w-full max-w-[480px] aspect-square">
                 <canvas id="globe-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
                 <div class="absolute bottom-2 text-center w-full text-xs font-mono text-muted/70">
-                  Interactive 3D Globe • Drag to spin
+                  Interactive 3D Globe â€¢ Drag to spin
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Ready to Transition CTA Banner -->
-      <section class="home-cta-section py-20 bg-gradient-to-t from-obsidian to-forest/50 relative overflow-hidden">
-        <div class="container mx-auto px-6 text-center max-w-4xl relative z-10">
-          <h2 class="text-3xl sm:text-5xl font-extrabold text-pearl tracking-tight mb-6">
-            Powering a Cleaner, More Efficient Future.
-          </h2>
-          <p class="text-lg text-muted mb-8 max-w-2xl mx-auto leading-relaxed">
-            Tell us your load, fuel supply and site conditions. Chroma-Ator's team can design, manufacture, install and commission a turnkey power or refuelling solution.
-          </p>
-          <div class="flex flex-wrap items-center justify-center gap-4">
-            <button onclick="window.ChromaApp.openQuoteModal()" class="btn-luxury">
-              <i data-lucide="send" class="w-4 h-4"></i>
-              <span>Request a Quote</span>
-            </button>
-            <a href="tel:+919218043940" class="btn-luxury-outline">
-              <i data-lucide="phone-call" class="w-4 h-4"></i>
-              <span>Talk to an Engineer: +91 9218043940</span>
-            </a>
           </div>
         </div>
       </section>
@@ -605,13 +596,13 @@
   // 3D product photo studio embedded in the product catalog.
   const STUDIO_360_FACTS = {
     generator: [
-      ['Range', '5 kVA – 20 MW'],
+      ['Range', '5 kVA â€“ 20 MW'],
       ['Fuels', 'CNG / PNG / Bio-Gas'],
       ['Engine', 'Chroma-Ator / MAN'],
       ['Alternator', 'Stamford / Leroy Somer']
     ],
     engine: [
-      ['Range', '10 – 70 HP'],
+      ['Range', '10 â€“ 70 HP'],
       ['Approval', 'CPCB Approved'],
       ['Fuels', 'CNG / PNG / Bio-Gas'],
       ['Applications', 'Generators & compressors']
@@ -625,7 +616,7 @@
     cdu: [
       ['Models', 'CDU 50-3 / 200-45 / 200-30'],
       ['Compression Ratio', '40:1'],
-      ['Input Pressure', '4–250 bar'],
+      ['Input Pressure', '4â€“250 bar'],
       ['Approval', 'PESO approved']
     ],
     mru: [
@@ -658,7 +649,7 @@
               <span class="badge-emerald mb-2">3D Product Studio</span>
               <h2 class="text-3xl sm:text-5xl font-extrabold text-pearl tracking-tight">See Every Product in 3D</h2>
               <p class="text-muted mt-2 max-w-2xl text-sm">
-                Every unit is a real-time 3D model built from Chroma-Ator equipment geometry — not a photograph. Drag to orbit, tilt with a mouse, or let the unit rotate on its own.
+                Every unit is a real-time 3D model built from Chroma-Ator equipment geometry â€” not a photograph. Drag to orbit, tilt with a mouse, or let the unit rotate on its own.
               </p>
             </div>
             <div class="mt-4 md:mt-0 flex flex-wrap gap-3">
@@ -700,12 +691,12 @@
                 <span>Building 3D model</span>
               </div>
               <img class="product-3d-fallback" id="product-3d-fallback" src="${active.image}" alt="${active.alt}" />
-              <span class="product-3d-hint">Drag to orbit · double-click to reset</span>
+              <span class="product-3d-hint">Drag to orbit  ·  double-click to reset</span>
               <span class="product-3d-live"><span class="product-3d-live-dot"></span> Real-time 3D</span>
               <div class="product-3d-caption">
                 <div class="text-sm font-mono text-neon-emerald font-bold" id="studio-360-name">${active.name}</div>
                 <div class="text-[11px] text-muted font-mono mt-0.5" id="studio-360-spec">${active.spec}</div>
-                <div class="product-3d-caption__meta">Interactive geometry · drag to orbit</div>
+                <div class="product-3d-caption__meta">Interactive geometry  ·  drag to orbit</div>
               </div>
             </div>
 
@@ -870,7 +861,7 @@
                     </div>
                   </div>
                   <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                    <a href="#product/${p.slug}" class="text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
+                    <a href="#product/${p.slug}" onclick="event.preventDefault();window.ChromaApp.openCatalog('${p.slug}')" class="text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
                       <span>Full Technical Sheet</span>
                       <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </a>
@@ -902,7 +893,7 @@
 
   function buildCatalogPages(product) {
     const ref = catalogRef(product);
-    const totalPages = 4;
+    const totalPages = product.extraImages && product.extraImages.length ? 5 : 4;
     const fuels = (product.fuels || []).map(f => `<span class="catalog-chip">${f}</span>`).join('');
     const applications = (product.applications || []).map(a => `<li>${a}</li>`).join('');
     const features = (product.features || []).map(f => `<li>${f}</li>`).join('');
@@ -925,10 +916,10 @@
               ${product.models.map(m => `
                 <tr>
                   <td>${m.code}</td>
-                  <td>${m.kva ?? '—'}</td>
-                  <td>${m.kw ?? '—'}</td>
-                  <td>${m.cylinders ?? '—'}</td>
-                  <td>${m.fuelCons || '—'}</td>
+                  <td>${m.kva ?? 'â€”'}</td>
+                  <td>${m.kw ?? 'â€”'}</td>
+                  <td>${m.cylinders ?? 'â€”'}</td>
+                  <td>${m.fuelCons || 'â€”'}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -939,21 +930,27 @@
 
     const pageFoot = (pageNumber) => `
       <footer class="catalog-page__foot">
-        <span>Chroma Power Systems India Pvt. Ltd. · ${CONTACT.sales.emails[0]} · ${CONTACT.sales.phones[1]}</span>
-        <span>${ref} · Page ${pageNumber} of ${totalPages}</span>
+        <span>Chroma Power Systems India Pvt. Ltd.  ·  ${CONTACT.sales.emails[0]}  ·  ${CONTACT.sales.phones[1]}</span>
+        <span>${ref}  ·  Page ${pageNumber} of ${totalPages}</span>
       </footer>
     `;
+
+    const certBadges = (product.pesoApproved || product.cpcbApproved) ? `
+      <div class="catalog-cert-badges">
+        ${product.pesoApproved ? `<img src="/images/peso-approved.png" alt="PESO Approved" class="catalog-cert-badge" />` : ''}
+        ${product.cpcbApproved ? `<img src="/images/cpcb-approved.png" alt="CPCB Approved" class="catalog-cert-badge" />` : ''}
+      </div>` : '';
 
     return [
       // 1. Cover
       `
         <div class="catalog-page catalog-page--cover">
           <div class="catalog-cover__brand">
-            <span class="catalog-brand">CHROMA<span>·</span>ATOR</span>
-            <span class="catalog-brand__tag">Powering a Cleaner, More Efficient Future</span>
+            <span class="catalog-brand">CHROMA<span> · </span>ATOR</span>
           </div>
+          ${certBadges}
           <div class="catalog-cover__body">
-            <span class="catalog-eyebrow">Product Catalog · ${product.group}</span>
+            <span class="catalog-eyebrow">Product Catalog  ·  ${product.group}</span>
             <h2>${product.name}</h2>
             <p class="catalog-cover__tagline">${product.tagline || ''}</p>
             <div class="catalog-cover__image">
@@ -970,6 +967,7 @@
       // 2. Overview
       `
         <div class="catalog-page">
+          ${certBadges}
           <header class="catalog-page__head">
             <span class="catalog-eyebrow">${product.group}</span>
             <h3>Overview &amp; Applications</h3>
@@ -992,6 +990,7 @@
       // 3. Specifications
       `
         <div class="catalog-page">
+          ${certBadges}
           <header class="catalog-page__head">
             <span class="catalog-eyebrow">Technical data</span>
             <h3>Engineering Specifications</h3>
@@ -1004,6 +1003,7 @@
       // 4. Features
       `
         <div class="catalog-page">
+          ${certBadges}
           <header class="catalog-page__head">
             <span class="catalog-eyebrow">Engineering</span>
             <h3>Key Features</h3>
@@ -1012,7 +1012,26 @@
           <div class="catalog-note">Catalog content is provided for reference only. Specifications are subject to continuous improvement without notice.</div>
           ${pageFoot(4)}
         </div>
-      `
+      `,
+      // 5. Extra images (optional)
+      ...(product.extraImages && product.extraImages.length ? [`
+        <div class="catalog-page">
+          ${certBadges}
+          <header class="catalog-page__head">
+            <span class="catalog-eyebrow">Components</span>
+            <h3>Product Components</h3>
+          </header>
+          <div class="catalog-extra-images">
+            ${product.extraImages.map(img => `
+              <figure class="catalog-extra-img">
+                <img src="${img.src}" alt="${img.caption}" draggable="false" />
+                ${img.caption ? `<figcaption>${img.caption}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>
+          ${pageFoot(5)}
+        </div>
+      `] : [])
     ];
   }
 
@@ -1090,6 +1109,13 @@
       viewer.oncontextmenu = (e) => { e.preventDefault(); return false; };
     }
 
+    // Watermark: timestamp + session marker, unique per open
+    const wmText = `CONFIDENTIAL  ·  VIEW ONLY  ·  ${new Date().toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}  ·  chroma-ator.com`;
+    const wmStyle = document.getElementById('catalog-wm-style') || document.createElement('style');
+    wmStyle.id = 'catalog-wm-style';
+    wmStyle.textContent = `.catalog-page::after { content: "${wmText.replace(/"/g, "'")}"; }`;
+    if (!document.getElementById('catalog-wm-style')) document.head.appendChild(wmStyle);
+
     renderCatalogPage();
   }
 
@@ -1153,7 +1179,7 @@
                 <div><strong class="about-stat">1995</strong><span class="about-stat-label">operations began</span></div>
                 <div><strong class="about-stat">~5,000</strong><span class="about-stat-label">generators annual capacity</span></div>
                 <div><strong class="about-stat">170+</strong><span class="about-stat-label">service dealers</span></div>
-                <div><strong class="about-stat">₹200 Mn</strong><span class="about-stat-label">turnover</span></div>
+                <div><strong class="about-stat">â‚¹200 Mn</strong><span class="about-stat-label">turnover</span></div>
               </div>
             </div>
             <div class="lg:col-span-6">
@@ -1181,7 +1207,7 @@
             <div class="founder-letter motion-card" style="--motion-delay:0ms">
               <span class="about-kicker">A message from our founder</span>
               <h2>A Message from Our Founder &amp; Managing Director</h2>
-              <p class="founder-letter__lead">Every successful venture begins with a belief – a belief in possibilities, perseverance and the determination to build something meaningful.</p>
+              <p class="founder-letter__lead">Every successful venture begins with a belief â€“ a belief in possibilities, perseverance and the determination to build something meaningful.</p>
               <p>My professional journey began at the age of 16. Starting early taught me lessons that no classroom alone could offer: the value of hard work, responsibility, discipline and continuous learning. As a first-generation entrepreneur, I have always believed in building through experience, taking challenges as opportunities and moving forward with purpose.</p>
               <p>The vision behind Chroma-Ator was to create an organisation that contributes meaningfully to the power generation and energy sector through engineering, innovation and dependable technology.</p>
               <p>Over the years, our focus has remained on understanding the evolving needs of industries and developing solutions that deliver reliability, efficiency and long-term value. From gas-based power generation and Dual Fuel Systems to mobile refuelling and gas dispensing technologies, we continue to strengthen our capabilities and explore new possibilities.</p>
@@ -1202,20 +1228,20 @@
             <p class="text-lg text-muted mt-4 leading-relaxed">From generator rentals to pioneering indigenous power generation and gas-energy technologies.</p>
           </div>
           <ol class="journey-list">
-            <li class="motion-card" style="--motion-delay:0ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>1995 · The Beginning</h3><p>Started as a generator rental company, laying the foundation for our journey in power generation.</p></div></li>
-            <li class="motion-card" style="--motion-delay:50ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>1995–2008 · Diesel Power Generation</h3><p>Expanded our operations in diesel gensets, building industry experience and a strong understanding of power requirements.</p></div></li>
-            <li class="motion-card" style="--motion-delay:100ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2008–2009 · India's First Gas Genset</h3><p>Introduced India's first gas genset in collaboration with the CK Birla Group, marking our entry into gas-based power generation.</p></div></li>
-            <li class="motion-card" style="--motion-delay:150ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2011 · Gas Engine Manufacturing</h3><p>Expanded into gas engine manufacturing, developing capabilities across different applications and power capacities.</p></div></li>
-            <li class="motion-card" style="--motion-delay:200ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2016 · Injector-Based Dual Fuel Technology</h3><p>Introduced India's first injector-based Dual Fuel System, developed through extensive in-house research and engineering.</p></div></li>
-            <li class="motion-card" style="--motion-delay:250ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2018 · German Technology Collaboration</h3><p>Established a technology collaboration with Germany for gas engines, strengthening our engineering capabilities.</p></div></li>
-            <li class="motion-card" style="--motion-delay:300ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2019 · International Collaboration</h3><p>Entered into a collaboration with Siemens, Spain, for gas engine technology.</p></div></li>
-            <li class="motion-card" style="--motion-delay:350ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2020 · India's First 1 MW HCNG Genset</h3><p>Introduced India's first 1 MW Hydrogen-enriched Compressed Natural Gas (HCNG) genset, advancing our work in alternative-fuel power generation.</p></div></li>
-            <li class="motion-card" style="--motion-delay:400ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2021 · Independent Module Innovation</h3><p>Introduced an innovative independent module, representing another milestone in our product engineering and technology development.</p></div></li>
-            <li class="motion-card" style="--motion-delay:450ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2022–2023 · Indigenous Dispenser Manufacturing</h3><p>Became the first Indian company to manufacture dispensers, according to the company's historical milestone.</p></div></li>
-            <li class="motion-card" style="--motion-delay:500ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2023 · Floating Composite Dispensing Unit</h3><p>Developed and introduced an innovative floating Composite Dispensing Unit in Varanasi, demonstrating our ability to engineer solutions for specialised applications.</p></div></li>
-            <li class="motion-card" style="--motion-delay:550ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2023 · Recognition for R&amp;D Excellence</h3><p>Received a special award from DRDO for research and development activities.</p></div></li>
-            <li class="motion-card" style="--motion-delay:600ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2024 · Compact CNG Technology</h3><p>Advanced compact CNG solutions with an exceptionally small equipment footprint.</p></div></li>
-            <li class="motion-card" style="--motion-delay:650ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2025–Present · The Journey Continues</h3><p>Continuing to innovate, strengthen our manufacturing capabilities and expand our presence in the evolving global energy market.</p></div></li>
+            <li class="motion-card" style="--motion-delay:0ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>1995  ·  The Beginning</h3><p>Started as a generator rental company, laying the foundation for our journey in power generation.</p></div></li>
+            <li class="motion-card" style="--motion-delay:50ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>1995â€“2008  ·  Diesel Power Generation</h3><p>Expanded our operations in diesel gensets, building industry experience and a strong understanding of power requirements.</p></div></li>
+            <li class="motion-card" style="--motion-delay:100ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2008â€“2009  ·  India's First Gas Genset</h3><p>Introduced India's first gas genset in collaboration with the CK Birla Group, marking our entry into gas-based power generation.</p></div></li>
+            <li class="motion-card" style="--motion-delay:150ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2011  ·  Gas Engine Manufacturing</h3><p>Expanded into gas engine manufacturing, developing capabilities across different applications and power capacities.</p></div></li>
+            <li class="motion-card" style="--motion-delay:200ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2016  ·  Injector-Based Dual Fuel Technology</h3><p>Introduced India's first injector-based Dual Fuel System, developed through extensive in-house research and engineering.</p></div></li>
+            <li class="motion-card" style="--motion-delay:250ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2018  ·  German Technology Collaboration</h3><p>Established a technology collaboration with Germany for gas engines, strengthening our engineering capabilities.</p></div></li>
+            <li class="motion-card" style="--motion-delay:300ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2019  ·  International Collaboration</h3><p>Entered into a collaboration with Siemens, Spain, for gas engine technology.</p></div></li>
+            <li class="motion-card" style="--motion-delay:350ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2020  ·  India's First 1 MW HCNG Genset</h3><p>Introduced India's first 1 MW Hydrogen-enriched Compressed Natural Gas (HCNG) genset, advancing our work in alternative-fuel power generation.</p></div></li>
+            <li class="motion-card" style="--motion-delay:400ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2021  ·  Independent Module Innovation</h3><p>Introduced an innovative independent module, representing another milestone in our product engineering and technology development.</p></div></li>
+            <li class="motion-card" style="--motion-delay:450ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2022â€“2023  ·  Indigenous Dispenser Manufacturing</h3><p>Became the first Indian company to manufacture dispensers, according to the company's historical milestone.</p></div></li>
+            <li class="motion-card" style="--motion-delay:500ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2023  ·  Floating Composite Dispensing Unit</h3><p>Developed and introduced an innovative floating Composite Dispensing Unit in Varanasi, demonstrating our ability to engineer solutions for specialised applications.</p></div></li>
+            <li class="motion-card" style="--motion-delay:550ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2023  ·  Recognition for R&amp;D Excellence</h3><p>Received a special award from DRDO for research and development activities.</p></div></li>
+            <li class="motion-card" style="--motion-delay:600ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2024  ·  Compact CNG Technology</h3><p>Advanced compact CNG solutions with an exceptionally small equipment footprint.</p></div></li>
+            <li class="motion-card" style="--motion-delay:650ms"><span class="journey-list__marker" aria-hidden="true"></span><div><h3>2025â€“Present  ·  The Journey Continues</h3><p>Continuing to innovate, strengthen our manufacturing capabilities and expand our presence in the evolving global energy market.</p></div></li>
           </ol>
           <p class="journey-closing">Engineering Tomorrow, Today.</p>
         </div>
@@ -1265,13 +1291,13 @@
                 referrerpolicy="no-referrer-when-downgrade"
                 allowfullscreen>
               </iframe>
-              <figcaption class="factory-map__caption">Dholpur, Rajasthan · India</figcaption>
+              <figcaption class="factory-map__caption">Dholpur, Rajasthan  ·  India</figcaption>
             </figure>
           </div>
         </div>
       </section>
 
-      <!-- Why section photos: Pexels (free licence) — IDs 12270481, 29224559, 11157440, 16544054,
+      <!-- Why section photos: Pexels (free licence) â€” IDs 12270481, 29224559, 11157440, 16544054,
            3862129, 8961073, 5693845, 8961025 -->
       <section class="about-why py-20">
         <div class="container mx-auto px-6">
@@ -1307,11 +1333,11 @@
             <p class="text-lg text-muted mt-4 leading-relaxed">Explore our additional range of gas-energy equipment and associated solutions.</p>
           </div>
           <div class="related-grid">
-            <article class="related-card motion-card" style="--motion-delay:0ms"><span>01</span><h3>Gas Engines</h3><p>Engine solutions for gas-powered applications.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:60ms"><span>02</span><h3>Compressors</h3><p>Motor-driven and engine-driven options.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:120ms"><span>03</span><h3>Dispensers</h3><p>Dispensing solutions designed for efficient, reliable and accurate vehicle refuelling at gas stations.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:180ms"><span>04</span><h3>Cascades</h3><p>High-pressure gas storage solutions.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:240ms"><span>05</span><h3>DCU – Decompression Unit</h3><p>Gas decompression and pressure reduction equipment.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:0ms"><div class="related-card__bg" style="background-image:url('/images/related/related-gas-engines.jpg?v=2')" aria-hidden="true"></div><span>01</span><h3>Gas Engines</h3><p>Engine solutions for gas-powered applications.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:60ms"><div class="related-card__bg" style="background-image:url('/images/related/related-compressors.jpg?v=2')" aria-hidden="true"></div><span>02</span><h3>Compressors</h3><p>Motor-driven and engine-driven options.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:120ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dispensers.jpg?v=2')" aria-hidden="true"></div><span>03</span><h3>Dispensers</h3><p>Dispensing solutions designed for efficient, reliable and accurate vehicle refuelling at gas stations.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:180ms"><div class="related-card__bg" style="background-image:url('/images/related/related-cascades.jpg?v=2')" aria-hidden="true"></div><span>04</span><h3>Cascades</h3><p>High-pressure gas storage solutions.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:240ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dcu.jpg?v=2')" aria-hidden="true"></div><span>05</span><h3>DCU â€“ Decompression Unit</h3><p>Gas decompression and pressure reduction equipment.</p></article>
           </div>
         </div>
       </section>
@@ -1469,7 +1495,7 @@
             </div>
             <div class="intl-presence-grid">
               <article class="intl-presence-card">
-                <div class="intl-media intl-media--presence"><img src="/images/intl-uae.jpg" alt="Chroma-Ator UAE and Middle East International Business Hub - Modern Dubai Skyline" loading="lazy" /></div>
+                <div class="intl-media intl-media--presence"><img src="/images/intl-uae.jpg?v=3" alt="Chroma-Ator UAE and Middle East International Business Hub - Dubai Marina skyline" loading="lazy" /></div>
                 <div class="intl-presence-card__body">
                   <span>UAE</span>
                   <h3>International Business Office</h3>
@@ -1477,7 +1503,7 @@
                 </div>
               </article>
               <article class="intl-presence-card">
-                <div class="intl-media intl-media--presence"><img src="/images/intl-india.jpg" alt="Chroma-Ator India Manufacturing &amp; Engineering Foundation - Bandra-Worli Sea Link and Mumbai Infrastructure" loading="lazy" /></div>
+                <div class="intl-media intl-media--presence"><img src="/images/intl-india.jpg?v=3" alt="Chroma-Ator India Manufacturing &amp; Engineering Foundation - India Gate, New Delhi" loading="lazy" /></div>
                 <div class="intl-presence-card__body">
                   <span>India</span>
                   <h3>Manufacturing &amp; Engineering</h3>
@@ -1505,7 +1531,7 @@
             <div class="intl-globe__stage">
               <div class="globe-stage">
                 <canvas id="intl-globe-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-                <div class="intl-globe__hint">Interactive 3D Globe • Drag to spin</div>
+                <div class="intl-globe__hint">Interactive 3D Globe â€¢ Drag to spin</div>
               </div>
             </div>
           </div>
@@ -1629,12 +1655,11 @@
                 <p>International Business Office: ${CONTACT.international.office}</p>
                 <p>Manufacturing Unit: ${CONTACT.manufacturingAddress}</p>
                 <p class="intl-contact__group-title">Contact our international team</p>
-                <p>Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join(' · ')}</p>
+                <p>Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join('  ·  ')}</p>
                 <p>Email: ${contactEmail(CONTACT.international.email)}</p>
                 <p class="intl-contact__group-title">Contact details</p>
-                <p>Sales: ${CONTACT.sales.phones.map(contactPhone).join(' · ')}<br />${CONTACT.sales.emails.map(contactEmail).join(' · ')}</p>
-                <p>Engineer: ${CONTACT.engineer.name}<br />${CONTACT.engineer.phones.map(contactPhone).join(' · ')} · ${contactEmail(CONTACT.engineer.email)}</p>
-                <p>Service: ${CONTACT.service.phones.map(contactPhone).join(' · ')}<br />${contactEmail(CONTACT.service.email)}</p>
+                <p>Sales: ${CONTACT.sales.phones.map(contactPhone).join('  ·  ')}<br />${CONTACT.sales.emails.map(contactEmail).join('  ·  ')}</p>
+                <p>Service: ${CONTACT.service.phones.map(contactPhone).join('  ·  ')}<br />${contactEmail(CONTACT.service.email)}</p>
               </div>
               <button onclick="window.ChromaApp.openQuoteModal('International Business Enquiry', 'I would like to connect with the Chroma-Ator International team.', 'international')" class="btn-luxury">Contact Our International Team</button>
               <p class="intl-contact__closing">Connecting Indian Engineering with Global Opportunities.</p>
@@ -1783,7 +1808,7 @@
               <ul class="space-y-3 text-sm text-muted">
                 ${(product.features || []).map(f => `
                   <li class="flex items-start gap-2.5">
-                    <span class="text-neon-emerald mt-1 font-bold">›</span>
+                    <span class="text-neon-emerald mt-1 font-bold">â€º</span>
                     <span>${f}</span>
                   </li>
                 `).join('')}
@@ -1798,7 +1823,7 @@
               <ul class="space-y-3 text-sm text-muted">
                 ${(product.applications || []).map(a => `
                   <li class="flex items-start gap-2.5">
-                    <span class="text-gold mt-1 font-bold">›</span>
+                    <span class="text-gold mt-1 font-bold">â€º</span>
                     <span>${a}</span>
                   </li>
                 `).join('')}
@@ -1938,12 +1963,13 @@
         jobsList.innerHTML = res.data.map((job, index) => `
           <div class="motion-card p-5 rounded-xl bg-white/5 border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4" style="--motion-delay:${index * 70}ms">
             <div>
-              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${job.department} • ${job.location}</span>
+              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${job.department || ''} ${job.department && job.location ? '·' : ''} ${job.location || ''}</span>
               <h4 class="text-lg font-bold text-pearl mt-1">${job.title}</h4>
-              <p class="text-xs text-muted mt-1 max-w-2xl">${job.description}</p>
-              <div class="text-xs font-mono text-gold mt-2">Required: ${job.requirements}</div>
+              ${job.salary ? `<div class="text-xs font-mono text-gold mt-1">&#8377; ${job.salary}</div>` : ''}
+              <p class="text-xs text-muted mt-1 max-w-2xl">${job.description || ''}</p>
+              <div class="text-xs font-mono text-gold mt-2">Required: ${job.requirements || ''}</div>
             </div>
-            <button onclick="window.ChromaApp.openJobModal('${job.id}', '${job.title}')" class="btn-luxury !px-4 !py-2 text-xs shrink-0">
+            <button onclick="window.ChromaApp.openJobModal('${job._id || job.id}', '${job.title}')" class="btn-luxury !px-4 !py-2 text-xs shrink-0">
               Apply Now
             </button>
           </div>
@@ -1977,7 +2003,7 @@
             <div class="glass-panel p-6">
               <h3 class="text-lg font-bold text-pearl mb-3">Service Dealer Network</h3>
               <p class="text-xs text-muted mb-4">More than 170 service dealers across India support Chroma-Ator products in the field.</p>
-              <p class="text-lg font-mono font-bold text-neon-emerald">${CONTACT.service.phones.map(contactPhone).join(' · ')}</p>
+              <p class="text-lg font-mono font-bold text-neon-emerald">${CONTACT.service.phones.map(contactPhone).join('  ·  ')}</p>
               <p class="text-xs font-mono text-muted mt-1">${contactEmail(CONTACT.service.email)}</p>
             </div>
 
@@ -2037,25 +2063,19 @@
               <div class="mt-8 space-y-5">
                 <div>
                   <div class="text-[11px] font-mono text-muted uppercase">Contact our international team</div>
-                  <div class="text-xs font-mono text-pearl font-bold mt-1">Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join(' · ')}</div>
+                  <div class="text-xs font-mono text-pearl font-bold mt-1">Mob: ${CONTACT.international.phones.map(p => `${contactPhone(p.display)} (${p.label})`).join('  ·  ')}</div>
                   <div class="text-xs font-mono text-pearl mt-1">${contactEmail(CONTACT.international.email)}</div>
                 </div>
 
                 <div>
                   <div class="text-[11px] font-mono text-muted uppercase">Sales</div>
-                  <div class="text-xs font-mono text-pearl font-bold mt-1">${CONTACT.sales.phones.map(contactPhone).join(' · ')}</div>
-                  <div class="text-xs font-mono text-pearl mt-1">${CONTACT.sales.emails.map(e => contactEmail(e)).join(' · ')}</div>
-                </div>
-
-                <div>
-                  <div class="text-[11px] font-mono text-muted uppercase">Engineer</div>
-                  <div class="text-xs text-pearl font-bold mt-1">${CONTACT.engineer.name}</div>
-                  <div class="text-xs font-mono text-pearl mt-1">${CONTACT.engineer.phones.map(contactPhone).join(' · ')} · ${contactEmail(CONTACT.engineer.email)}</div>
+                  <div class="text-xs font-mono text-pearl font-bold mt-1">${CONTACT.sales.phones.map(contactPhone).join('  ·  ')}</div>
+                  <div class="text-xs font-mono text-pearl mt-1">${CONTACT.sales.emails.map(e => contactEmail(e)).join('  ·  ')}</div>
                 </div>
 
                 <div>
                   <div class="text-[11px] font-mono text-muted uppercase">Service</div>
-                  <div class="text-xs font-mono text-pearl font-bold mt-1">${CONTACT.service.phones.map(contactPhone).join(' · ')}</div>
+                  <div class="text-xs font-mono text-pearl font-bold mt-1">${CONTACT.service.phones.map(contactPhone).join('  ·  ')}</div>
                   <div class="text-xs font-mono text-pearl mt-1">${contactEmail(CONTACT.service.email)}</div>
                 </div>
               </div>
@@ -2128,104 +2148,6 @@
     `;
   }
 
-  // 12. ADMIN PORTAL VIEW
-  function renderAdminView() {
-    if (!STATE.adminToken) {
-      // Render Login Screen
-      appContainer.innerHTML = `
-        <section class="min-h-screen pt-32 pb-16 flex items-center justify-center bg-obsidian">
-          <div class="glass-panel p-8 w-full max-w-md border-neon-emerald/30">
-            <div class="text-center mb-8">
-              <span class="badge-emerald mb-2">Internal Access</span>
-              <h2 class="text-2xl font-bold text-pearl">Chroma Executive Portal</h2>
-              <p class="text-xs text-muted mt-1">Sign in to manage quotes, leads, and talent applications.</p>
-            </div>
-
-            <form onsubmit="window.ChromaApp.loginAdmin(event)" class="space-y-4">
-              <div>
-                <label class="block text-xs font-mono text-muted uppercase mb-1">Admin Email</label>
-                <input type="email" id="admin-email" value="admin@chroma-ator.com" required class="w-full bg-obsidian border border-white/15 rounded-lg px-3 py-2.5 text-xs text-pearl font-mono focus:border-neon-emerald focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-mono text-muted uppercase mb-1">Password</label>
-                <input type="password" id="admin-password" value="chroma2026!" required class="w-full bg-obsidian border border-white/15 rounded-lg px-3 py-2.5 text-xs text-pearl font-mono focus:border-neon-emerald focus:outline-none" />
-              </div>
-              <button type="submit" class="w-full btn-luxury mt-2">
-                <span>Sign In to Executive Dashboard</span>
-              </button>
-            </form>
-            <div class="mt-4 text-center text-[11px] font-mono text-muted">
-              Default password: <code>chroma2026!</code> or <code>admin123</code>
-            </div>
-          </div>
-        </section>
-      `;
-      return;
-    }
-
-    // Render Full Dashboard
-    appContainer.innerHTML = `
-      <section class="min-h-screen pt-28 pb-16 bg-obsidian">
-        <div class="container mx-auto px-6 max-w-6xl">
-          <!-- Top Header -->
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-6 border-b border-white/10 mb-8">
-            <div>
-              <span class="badge-emerald mb-1">Executive Dashboard</span>
-              <h1 class="text-2xl font-bold text-pearl">Chroma-Ator Management Console</h1>
-            </div>
-            <div class="mt-4 sm:mt-0 flex items-center gap-3">
-              <span class="text-xs font-mono text-muted">Logged in as: <b class="text-pearl">Executive Admin</b></span>
-              <button onclick="window.ChromaApp.logoutAdmin()" class="px-3 py-1.5 rounded-lg text-xs font-mono bg-white/5 hover:bg-red-500/20 text-pearl hover:text-red-400 border border-white/10">
-                Logout
-              </button>
-            </div>
-          </div>
-
-          <!-- KPI Counters -->
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8" id="admin-stats-row">
-            <div class="glass-panel p-4">
-              <div class="text-xs font-mono text-muted">Total Inquiries</div>
-              <div class="text-2xl font-mono font-bold text-neon-emerald mt-1" id="stat-enquiries">--</div>
-            </div>
-            <div class="glass-panel p-4">
-              <div class="text-xs font-mono text-muted">Pending Quotes</div>
-              <div class="text-2xl font-mono font-bold text-gold mt-1" id="stat-pending">--</div>
-            </div>
-            <div class="glass-panel p-4">
-              <div class="text-xs font-mono text-muted">Talent Applications</div>
-              <div class="text-2xl font-mono font-bold text-pearl mt-1" id="stat-apps">--</div>
-            </div>
-            <div class="glass-panel p-4">
-              <div class="text-xs font-mono text-muted">Active Job Openings</div>
-              <div class="text-2xl font-mono font-bold text-neon-emerald mt-1" id="stat-jobs">--</div>
-            </div>
-          </div>
-
-          <!-- Navigation Tabs -->
-          <div class="flex gap-2 border-b border-white/10 pb-4 mb-6">
-            <button onclick="window.ChromaApp.setAdminTab('enquiries')" id="tab-btn-enquiries" class="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-neon-emerald/20 text-neon-emerald border border-neon-emerald/40">
-              Quotes & Enquiries
-            </button>
-            <button onclick="window.ChromaApp.setAdminTab('applications')" id="tab-btn-applications" class="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-white/5 text-pearl border border-white/10 hover:border-white/30">
-              Job Applications
-            </button>
-            <button onclick="window.ChromaApp.setAdminTab('jobs')" id="tab-btn-jobs" class="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-white/5 text-pearl border border-white/10 hover:border-white/30">
-              Job Openings Manager
-            </button>
-          </div>
-
-          <!-- Tab Content Container -->
-          <div id="admin-tab-content">
-            <div class="text-center py-12 text-muted font-mono text-xs">Loading dashboard data...</div>
-          </div>
-        </div>
-      </section>
-    `;
-
-    window.ChromaApp.loadAdminStats();
-    window.ChromaApp.loadAdminTabData();
-  }
-
   // 13. LEGAL POLICIES VIEW
   function renderLegalView() {
     appContainer.innerHTML = `
@@ -2233,7 +2155,7 @@
         <div class="container mx-auto px-6 max-w-4xl">
           <div class="glass-panel p-8">
             <h1 class="text-2xl font-bold text-pearl mb-4">Privacy Policy & Commercial Terms</h1>
-            <p class="text-xs font-mono text-gold mb-6">Chroma Power Systems India Private Limited • Effective 2026</p>
+            <p class="text-xs font-mono text-gold mb-6">Chroma Power Systems India Private Limited â€¢ Effective 2026</p>
             <div class="space-y-4 text-sm text-muted leading-relaxed">
               <p>Chroma-Ator and Chroma Power Systems India Private Limited respect customer and candidate data privacy. Technical inquiries and commercial proposals are held in confidence.</p>
               <h3 class="text-base font-bold text-pearl pt-4">Product Documentation</h3>
@@ -2443,7 +2365,7 @@
         if (data.success) {
           const notificationMessage = data.notificationSent
             ? 'A notification was emailed to the sales team.'
-            : 'Your request is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com or kamal@chroma-ator.com.';
+            : 'Your request is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com.';
           alert('Thank you! Your quote request has been received. Reference ID: ' + data.enquiryId + '\n' + notificationMessage);
           this.closeQuoteModal();
           form.reset();
@@ -2483,7 +2405,7 @@
         if (data.success) {
           const fallback = body.type === 'international'
             ? 'parushi@chroma-ator.com'
-            : 'sales@chroma-ator.com or kamal@chroma-ator.com';
+            : 'sales@chroma-ator.com';
           alert(data.notificationSent
             ? 'Your inquiry has been received and emailed to the sales team.'
             : `Your inquiry is saved in the admin portal, but its email notification could not be sent. Please contact ${fallback}.`);
@@ -2532,7 +2454,7 @@
         if (data.success) {
           alert(data.notificationSent
             ? 'Your application has been received and emailed to the sales team. Thank you!'
-            : 'Your application is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com or kamal@chroma-ator.com.');
+            : 'Your application is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com.');
           this.closeJobModal();
           form.reset();
         } else {
@@ -2541,216 +2463,9 @@
       } catch (err) {
         alert('Application submission error.');
       }
-    },
-
-    // Admin Functions
-    loginAdmin: async function (e) {
-      e.preventDefault();
-      const email = document.getElementById('admin-email').value;
-      const password = document.getElementById('admin-password').value;
-
-      try {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password })
-        });
-        const data = await res.json();
-        if (data.success) {
-          STATE.adminToken = data.token;
-          localStorage.setItem('chroma_admin_token', data.token);
-          renderAdminView();
-        } else {
-          alert(data.message);
-        }
-      } catch (err) {
-        alert('Login failed');
-      }
-    },
-
-    logoutAdmin: function () {
-      STATE.adminToken = null;
-      localStorage.removeItem('chroma_admin_token');
-      renderAdminView();
-    },
-
-    setAdminTab: function (tab) {
-      STATE.adminTab = tab;
-      ['enquiries', 'applications', 'jobs'].forEach(t => {
-        const btn = document.getElementById(`tab-btn-${t}`);
-        if (btn) {
-          if (t === tab) {
-            btn.className = "px-4 py-2 rounded-lg text-xs font-mono font-bold bg-neon-emerald/20 text-neon-emerald border border-neon-emerald/40";
-          } else {
-            btn.className = "px-4 py-2 rounded-lg text-xs font-mono font-bold bg-white/5 text-pearl border border-white/10 hover:border-white/30";
-          }
-        }
-      });
-      this.loadAdminTabData();
-    },
-
-    loadAdminStats: async function () {
-      try {
-        const res = await fetch('/api/admin/stats', {
-          headers: { 'Authorization': `Bearer ${STATE.adminToken}` }
-        });
-        const stats = await res.json();
-        document.getElementById('stat-enquiries').innerText = stats.totalEnquiries;
-        document.getElementById('stat-pending').innerText = stats.pendingQuotes;
-        document.getElementById('stat-apps').innerText = stats.totalApplications;
-        document.getElementById('stat-jobs').innerText = stats.activeJobs;
-      } catch (e) {}
-    },
-
-    loadAdminTabData: async function () {
-      const container = document.getElementById('admin-tab-content');
-      if (!container) return;
-
-      if (STATE.adminTab === 'enquiries') {
-        const res = await fetch('/api/admin/enquiries', {
-          headers: { 'Authorization': `Bearer ${STATE.adminToken}` }
-        });
-        const items = await res.json();
-
-        if (items.length === 0) {
-          container.innerHTML = `<div class="text-center py-10 text-muted font-mono text-xs">No customer inquiries yet.</div>`;
-          return;
-        }
-
-        container.innerHTML = `
-          <div class="overflow-x-auto">
-            <table class="w-full text-left font-mono text-xs">
-              <thead class="border-b border-white/10 text-muted uppercase">
-                <tr>
-                  <th class="py-3 px-4">Contact</th>
-                  <th class="py-3 px-4">Product / Capacity</th>
-                  <th class="py-3 px-4">Fuel & Details</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-white/5">
-                ${items.map(i => `
-                  <tr class="hover:bg-white/5">
-                    <td class="py-3.5 px-4">
-                      <b class="text-pearl block">${i.name}</b>
-                      <span class="text-muted block">${i.company}</span>
-                      <span class="text-neon-emerald block">${i.phone} • ${i.email}</span>
-                    </td>
-                    <td class="py-3.5 px-4 text-pearl">
-                      <b>${i.product}</b>
-                      <span class="text-muted block">${i.capacity || 'N/A'}</span>
-                    </td>
-                    <td class="py-3.5 px-4 text-muted max-w-xs">
-                      <span class="text-gold block">${i.fuel}</span>
-                      <span class="truncate block">${i.message || 'No remarks'}</span>
-                    </td>
-                    <td class="py-3.5 px-4">
-                      <select onchange="window.ChromaApp.updateEnquiryStatus('${i.id}', this.value)" class="bg-obsidian border border-white/15 rounded px-2 py-1 text-xs font-mono text-pearl">
-                        <option value="new" ${i.status === 'new' ? 'selected' : ''}>NEW</option>
-                        <option value="in_review" ${i.status === 'in_review' ? 'selected' : ''}>IN REVIEW</option>
-                        <option value="quoted" ${i.status === 'quoted' ? 'selected' : ''}>QUOTED</option>
-                        <option value="closed" ${i.status === 'closed' ? 'selected' : ''}>CLOSED</option>
-                      </select>
-                    </td>
-                    <td class="py-3.5 px-4 text-right">
-                      <button onclick="alert('Client Details:\\n\\nName: ${i.name}\\nEmail: ${i.email}\\nPhone: ${i.phone}\\nMessage: ${i.message}')" class="px-2.5 py-1 rounded bg-white/5 text-pearl hover:bg-white/10">View</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-      } else if (STATE.adminTab === 'applications') {
-        const res = await fetch('/api/admin/applications', {
-          headers: { 'Authorization': `Bearer ${STATE.adminToken}` }
-        });
-        const items = await res.json();
-
-        container.innerHTML = `
-          <div class="space-y-3 font-mono text-xs">
-            ${items.length === 0 ? '<div class="text-center py-10 text-muted">No applications received yet.</div>' : ''}
-            ${items.map(a => `
-              <div class="glass-panel p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                <div>
-                  <b class="text-pearl text-sm">${a.name}</b>
-                  <span class="text-neon-emerald block mt-0.5">${a.jobTitle} • ${a.phone} • ${a.email}</span>
-                  <p class="text-muted text-[11px] mt-1">${a.coverNote || 'No cover note provided.'}</p>
-                </div>
-                <div class="flex items-center gap-3 shrink-0">
-                  ${a.resumeFilename ? `
-                    <a href="/api/admin/applications/${a.id}/resume" target="_blank" class="px-3 py-1.5 rounded-lg bg-neon-emerald/20 text-neon-emerald border border-neon-emerald/40 hover:bg-neon-emerald/30">
-                      Download Resume
-                    </a>
-                  ` : '<span class="text-muted">No Resume</span>'}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      } else if (STATE.adminTab === 'jobs') {
-        const res = await fetch('/api/admin/jobs', {
-          headers: { 'Authorization': `Bearer ${STATE.adminToken}` }
-        });
-        const jobs = await res.json();
-
-        container.innerHTML = `
-          <div class="space-y-4 font-mono text-xs">
-            <div class="flex justify-between items-center mb-4">
-              <h4 class="text-pearl font-bold">Active Career Openings</h4>
-              <button onclick="window.ChromaApp.createJobPrompt()" class="btn-luxury !px-3 !py-1 text-xs">
-                + Add Vacancy
-              </button>
-            </div>
-            ${jobs.map(j => `
-              <div class="glass-panel p-4 flex items-center justify-between">
-                <div>
-                  <b class="text-pearl text-sm">${j.title}</b>
-                  <span class="text-muted block">${j.department} • ${j.location} • Status: <span class="${j.status === 'open' ? 'text-neon-emerald' : 'text-red-400'}">${j.status.toUpperCase()}</span></span>
-                </div>
-                <button onclick="window.ChromaApp.deleteJob('${j.id}')" class="px-3 py-1 rounded bg-red-500/20 text-red-400 hover:bg-red-500/30">
-                  Delete
-                </button>
-              </div>
-            `).join('')}
-          </div>
-        `;
-      }
-    },
-
-    updateEnquiryStatus: async function (id, status) {
-      await fetch(`/api/admin/enquiries/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${STATE.adminToken}` },
-        body: JSON.stringify({ status })
-      });
-      this.loadAdminStats();
-    },
-
-    createJobPrompt: async function () {
-      const title = prompt("Job Title:");
-      if (!title) return;
-      const dept = prompt("Department (e.g., R&D, Operations):") || "Engineering";
-      const location = prompt("Location:") || "Delhi NCR, India";
-
-      await fetch('/api/admin/jobs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${STATE.adminToken}` },
-        body: JSON.stringify({ title, department: dept, location, status: 'open', requirements: 'Engineering Degree' })
-      });
-      this.loadAdminTabData();
-    },
-
-    deleteJob: async function (id) {
-      if (!confirm("Are you sure you want to remove this job vacancy?")) return;
-      await fetch(`/api/admin/jobs/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${STATE.adminToken}` }
-      });
-      this.loadAdminTabData();
     }
   };
+
 
   // Run on load
   if (document.readyState === 'loading') {

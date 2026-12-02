@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chroma-Ator Admin</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f1a14;--surface:#162010;--surface2:#1e2d18;
+    --green:#078F4A;--green-light:#0ab558;--gold:#C79500;
+    --text:#e8ede9;--muted:#8a9e8e;--border:#2a3d26;
+    --red:#d94444;
+  }
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+  a{color:var(--green-light);text-decoration:none}
+
+  /* Login */
+  #login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:40px 36px;width:100%;max-width:380px}
+  .login-card h1{font-size:1.4rem;font-weight:800;margin-bottom:4px}
+  .login-card p{color:var(--muted);font-size:.82rem;margin-bottom:28px}
+
+  /* Fields */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+  .fi{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:.9rem;outline:none;transition:border-color .2s;font-family:inherit}
+  .fi:focus{border-color:var(--green)}
+  textarea.fi{resize:vertical;min-height:70px}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:8px;font-size:.85rem;font-weight:700;cursor:pointer;border:none;transition:.2s;font-family:inherit}
+  .btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-light)}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--green);color:var(--text)}
+  .btn-full{width:100%;justify-content:center}
+  #login-error{color:var(--red);font-size:.82rem;margin-top:10px;display:none}
+
+  /* Shell */
+  #app-shell{display:none;min-height:100vh}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .topbar-brand{font-weight:800;font-size:1rem;letter-spacing:.04em}
+  .topbar-brand span{color:var(--green)}
+  .topbar-right{display:flex;align-items:center;gap:12px}
+  .topbar-user{font-size:.8rem;color:var(--muted)}
+  .layout{display:flex;min-height:calc(100vh - 56px)}
+  .sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);padding:20px 12px;flex-shrink:0}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;transition:.15s;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left;font-family:inherit}
+  .nav-item:hover{background:var(--surface2);color:var(--text)}
+  .nav-item.active{background:var(--green);color:#fff}
+  .nav-sep{height:1px;background:var(--border);margin:12px 0}
+  .content{flex:1;padding:28px;overflow-y:auto}
+
+  /* Stats */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:28px}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+  .stat-card::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--green)}
+  .stat-num{font-size:2rem;font-weight:800;line-height:1}
+  .stat-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-top:6px}
+
+  /* Tables */
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .section-head h2{font-size:1.1rem;font-weight:700}
+  .filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .filter-btn{padding:5px 14px;border-radius:20px;font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:.15s;font-family:inherit}
+  .filter-btn:hover,.filter-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+  .table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:600px}
+  th{padding:12px 16px;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+  td{padding:12px 16px;font-size:.83rem;border-bottom:1px solid var(--border);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:var(--surface2)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  .badge-new{background:rgba(7,143,74,.18);color:#0ab558}
+  .badge-quoted{background:rgba(59,130,246,.18);color:#60a5fa}
+  .badge-closed,.badge-closed-job{background:rgba(100,116,139,.18);color:#94a3b8}
+  .badge-applied{background:rgba(199,149,0,.18);color:var(--gold)}
+  .badge-reviewed{background:rgba(7,143,74,.18);color:#0ab558}
+  .badge-rejected{background:rgba(217,68,68,.18);color:var(--red)}
+  .badge-open{background:rgba(7,143,74,.18);color:#0ab558}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .action-btn{padding:4px 10px;border-radius:6px;font-size:.75rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:.15s;font-family:inherit}
+  .action-btn:hover{border-color:var(--green);color:var(--green-light)}
+  .action-btn.danger:hover{border-color:var(--red);color:var(--red)}
+  .empty{padding:48px;text-align:center;color:var(--muted)}
+
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-backdrop.open{display:flex}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:1rem;font-weight:700;margin-bottom:16px}
+  .modal-close{float:right;cursor:pointer;color:var(--muted);font-size:1.2rem;line-height:1;border:none;background:none;font-family:inherit}
+  .modal-close:hover{color:var(--text)}
+  .detail-row{display:flex;gap:8px;margin-bottom:10px;font-size:.83rem}
+  .detail-row strong{color:var(--muted);min-width:120px;flex-shrink:0}
+
+  /* Toast */
+  #toast{position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 20px;font-size:.85rem;z-index:300;transform:translateY(80px);opacity:0;transition:.3s;pointer-events:none}
+  #toast.show{transform:translateY(0);opacity:1}
+  #toast.ok{border-color:var(--green);color:var(--green-light)}
+  #toast.err{border-color:var(--red);color:var(--red)}
+
+  .page{display:none}.page.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- ── Login ── -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>⚡ Chroma-Ator</h1>
+    <p>Admin Panel — restricted access only</p>
+    <div class="field">
+      <label>Password</label>
+      <input class="fi" type="password" id="login-pass" placeholder="Enter admin password" autocomplete="current-password" />
+    </div>
+    <button class="btn btn-green btn-full" onclick="doLogin()">Sign In</button>
+    <div id="login-error">Incorrect password. Try again.</div>
+  </div>
+</div>
+
+<!-- ── App Shell ── -->
+<div id="app-shell">
+  <div class="topbar">
+    <div class="topbar-brand">CHROMA<span>·</span>ATOR <span style="font-size:.7rem;font-weight:400;color:var(--muted);margin-left:8px">Admin Panel</span></div>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbar-user"></span>
+      <button class="btn btn-ghost" onclick="doLogout()" style="padding:6px 14px;font-size:.8rem">Sign Out</button>
+    </div>
+  </div>
+  <div class="layout">
+    <aside class="sidebar">
+      <button class="nav-item active" id="nav-dashboard"    onclick="showPage('dashboard',this)">📊 Dashboard</button>
+      <button class="nav-item"        id="nav-enquiries"    onclick="showPage('enquiries',this)">📩 Enquiries</button>
+      <button class="nav-item"        id="nav-applications" onclick="showPage('applications',this)">👤 Applications</button>
+      <button class="nav-item"        id="nav-jobs"         onclick="showPage('jobs',this)">💼 Jobs</button>
+      <div class="nav-sep"></div>
+      <button class="nav-item"        id="nav-settings"     onclick="showPage('settings',this)">⚙️ Settings</button>
+    </aside>
+
+    <main class="content">
+
+      <!-- Dashboard -->
+      <div class="page active" id="page-dashboard">
+        <h2 style="margin-bottom:20px;font-size:1.2rem">Overview</h2>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-num" id="stat-enq">—</div><div class="stat-label">Total Enquiries</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-pending">—</div><div class="stat-label">Pending Quotes</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-apps">—</div><div class="stat-label">Applications</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-jobs">—</div><div class="stat-label">Active Jobs</div></div>
+        </div>
+        <p style="color:var(--muted);font-size:.82rem">Use the sidebar to manage enquiries, job applications and job postings.</p>
+      </div>
+
+      <!-- Enquiries -->
+      <div class="page" id="page-enquiries">
+        <div class="section-head"><h2>Enquiries &amp; Quotes</h2></div>
+        <div class="filter-bar" id="enq-filter-bar">
+          <button class="filter-btn active" onclick="filterEnq('all',this)">All</button>
+          <button class="filter-btn" onclick="filterEnq('new',this)">New</button>
+          <button class="filter-btn" onclick="filterEnq('quoted',this)">Quoted</button>
+          <button class="filter-btn" onclick="filterEnq('closed',this)">Closed</button>
+        </div>
+        <div class="table-wrap" id="enq-table"><div class="empty">Loading…</div></div>
+      </div>
+
+      <!-- Applications -->
+      <div class="page" id="page-applications">
+        <div class="section-head"><h2>Job Applications</h2></div>
+        <div class="table-wrap" id="apps-table"><div class="empty">Loading…</div></div>
+      </div>
+
+      <!-- Jobs -->
+      <div class="page" id="page-jobs">
+        <div class="section-head">
+          <h2>Job Postings</h2>
+          <button class="btn btn-green" onclick="openJobModal(null)">+ Add Job</button>
+        </div>
+        <div class="table-wrap" id="jobs-table"><div class="empty">Loading…</div></div>
+      </div>
+
+      <!-- Settings -->
+      <div class="page" id="page-settings">
+        <h2 style="margin-bottom:20px">Settings</h2>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;max-width:400px">
+          <h3 style="font-size:1rem;margin-bottom:4px">Change Password</h3>
+          <p style="color:var(--muted);font-size:.82rem;margin-bottom:20px">You will be signed out after changing.</p>
+          <div class="field"><label>Current Password</label><input class="fi" type="password" id="cur-pass" /></div>
+          <div class="field"><label>New Password</label><input class="fi" type="password" id="new-pass" /></div>
+          <div class="field"><label>Confirm New Password</label><input class="fi" type="password" id="confirm-pass" /></div>
+          <button class="btn btn-green btn-full" onclick="changePassword()">Update Password</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── Detail Modal ── -->
+<div class="modal-backdrop" id="detail-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDetailModal()">✕</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ── Job Modal ── -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeJobModal()">✕</button>
+    <h3 id="job-modal-title">Add Job Posting</h3>
+    <input type="hidden" id="job-edit-id" />
+    <div class="field"><label>Job Title *</label><input class="fi" type="text" id="job-title" /></div>
+    <div class="field"><label>Department</label><input class="fi" type="text" id="job-dept" /></div>
+    <div class="field"><label>Location</label><input class="fi" type="text" id="job-location" /></div>
+    <div class="field"><label>Requirements</label><textarea class="fi" id="job-requirements" rows="3"></textarea></div>
+    <div class="field"><label>Salary / CTC (e.g. ₹4–6 LPA)</label><input class="fi" type="text" id="job-salary" placeholder="e.g. ₹4–6 LPA or Competitive" /></div>
+    <div class="field">
+      <label>Status</label>
+      <select class="fi" id="job-status">
+        <option value="open">Open</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-green" onclick="saveJob()">Save</button>
+      <button class="btn btn-ghost" onclick="closeJobModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const API = '';
+let TOKEN = localStorage.getItem('ca_admin_token') || '';
+let enqFilter = 'all';
+let allEnq = [], allApps = [], allJobs = [];
+
+// ── id helper: MongoDB returns _id ─────────────────────────────────────────
+function id(doc) { return doc._id || doc.id || ''; }
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function toast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => { t.className = ''; }, 3000);
+}
+
+async function api(method, url, body) {
+  try {
+    const opts = {
+      method,
+      headers: { 'Content-Type': 'application/json', 'x-admin-token': TOKEN }
+    };
+    if (body !== undefined) opts.body = JSON.stringify(body);
+    const r = await fetch(API + url, opts);
+    if (!r.ok && r.status === 401) { doLogout(); return {}; }
+    return await r.json();
+  } catch (err) {
+    toast('Network error: ' + err.message, 'err');
+    return {};
+  }
+}
+
+function badge(status) {
+  const map = {
+    new: 'badge-new', quoted: 'badge-quoted', closed: 'badge-closed',
+    applied: 'badge-applied', reviewed: 'badge-reviewed', rejected: 'badge-rejected',
+    open: 'badge-open'
+  };
+  return `<span class="badge ${map[status] || 'badge-closed'}">${status}</span>`;
+}
+
+function fmt(dateStr) {
+  if (!dateStr) return '—';
+  try { return new Date(dateStr).toLocaleDateString('en-IN'); } catch { return '—'; }
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+async function doLogin() {
+  const pass = document.getElementById('login-pass').value.trim();
+  if (!pass) return;
+  const data = await api('POST', '/api/auth/login', { password: pass });
+  if (data.success) {
+    TOKEN = data.token;
+    localStorage.setItem('ca_admin_token', TOKEN);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    document.getElementById('topbar-user').textContent = data.name || 'Admin';
+    loadAll();
+  } else {
+    const err = document.getElementById('login-error');
+    err.textContent = data.message || 'Incorrect password.';
+    err.style.display = 'block';
+  }
+}
+
+document.getElementById('login-pass').addEventListener('keydown', e => {
+  if (e.key === 'Enter') doLogin();
+});
+
+async function doLogout() {
+  await api('POST', '/api/auth/logout');
+  TOKEN = '';
+  localStorage.removeItem('ca_admin_token');
+  location.reload();
+}
+
+async function checkAuth() {
+  if (!TOKEN) return;
+  const data = await api('GET', '/api/auth/me');
+  if (data.success) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    document.getElementById('topbar-user').textContent = data.user.name || 'Admin';
+    loadAll();
+  } else {
+    TOKEN = '';
+    localStorage.removeItem('ca_admin_token');
+  }
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────
+function showPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (pageId === 'dashboard')    loadStats();
+  if (pageId === 'enquiries')    loadEnquiries();
+  if (pageId === 'applications') loadApplications();
+  if (pageId === 'jobs')         loadJobs();
+}
+
+function loadAll() {
+  loadStats();
+  loadEnquiries();
+  loadApplications();
+  loadJobs();
+}
+
+// ── Stats ──────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const d = await api('GET', '/api/admin/stats');
+  document.getElementById('stat-enq').textContent     = d.totalEnquiries    ?? '—';
+  document.getElementById('stat-pending').textContent = d.pendingQuotes      ?? '—';
+  document.getElementById('stat-apps').textContent    = d.totalApplications  ?? '—';
+  document.getElementById('stat-jobs').textContent    = d.activeJobs         ?? '—';
+}
+
+// ── Enquiries ──────────────────────────────────────────────────────────────
+async function loadEnquiries() {
+  const data = await api('GET', '/api/admin/enquiries');
+  allEnq = Array.isArray(data) ? data : [];
+  renderEnq();
+}
+
+function filterEnq(f, btn) {
+  enqFilter = f;
+  document.querySelectorAll('#enq-filter-bar .filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderEnq();
+}
+
+function renderEnq() {
+  const list = enqFilter === 'all' ? allEnq : allEnq.filter(e => e.status === enqFilter);
+  const wrap = document.getElementById('enq-table');
+  if (!list.length) {
+    wrap.innerHTML = '<div class="empty">No enquiries found.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>Name</th><th>Company</th><th>Product</th>
+        <th>Status</th><th>Date</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${list.map(e => {
+        const eid = id(e);
+        return `<tr>
+          <td>${e.name || '—'}<br><span style="color:var(--muted);font-size:.75rem">${e.email || ''}</span></td>
+          <td>${e.company || '—'}</td>
+          <td style="font-size:.8rem">${e.product || '—'}</td>
+          <td>${badge(e.status)}</td>
+          <td style="font-size:.75rem;color:var(--muted)">${fmt(e.createdAt)}</td>
+          <td>
+            <div class="actions">
+              <button class="action-btn" onclick="viewEnq('${eid}')">View</button>
+              <button class="action-btn" onclick="updateEnqStatus('${eid}','quoted')">Quote</button>
+              <button class="action-btn" onclick="updateEnqStatus('${eid}','closed')">Close</button>
+              <button class="action-btn danger" onclick="deleteEnq('${eid}')">Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function viewEnq(eid) {
+  const e = allEnq.find(x => id(x) === eid);
+  if (!e) { toast('Record not found', 'err'); return; }
+  document.getElementById('modal-body').innerHTML = `
+    <h3>Enquiry Details</h3>
+    ${[
+      ['Name', e.name], ['Email', e.email], ['Phone', e.phone || '—'],
+      ['Company', e.company || '—'], ['City', e.city || '—'],
+      ['Product', e.product || '—'], ['Capacity', e.capacity || '—'],
+      ['Fuel', e.fuel || '—'], ['Type', e.type || '—'], ['Status', e.status]
+    ].map(([k, v]) => `<div class="detail-row"><strong>${k}</strong><span>${v}</span></div>`).join('')}
+    <div class="detail-row"><strong>Message</strong><span style="white-space:pre-wrap">${e.message || '—'}</span></div>
+    <div style="margin-top:12px">
+      <label style="font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px">Admin Notes</label>
+      <textarea class="fi" id="enq-notes" rows="3">${e.adminNotes || ''}</textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
+      <select class="fi" id="enq-status-sel" style="max-width:160px">
+        <option value="new"    ${e.status === 'new'    ? 'selected' : ''}>New</option>
+        <option value="quoted" ${e.status === 'quoted' ? 'selected' : ''}>Quoted</option>
+        <option value="closed" ${e.status === 'closed' ? 'selected' : ''}>Closed</option>
+      </select>
+      <button class="btn btn-green" onclick="saveEnq('${eid}')">Save Changes</button>
+    </div>`;
+  openDetailModal();
+}
+
+async function saveEnq(eid) {
+  const status     = document.getElementById('enq-status-sel').value;
+  const adminNotes = document.getElementById('enq-notes').value;
+  const data = await api('PATCH', '/api/admin/enquiries/' + eid, { status, adminNotes });
+  if (data.success) {
+    closeDetailModal();
+    await loadEnquiries();
+    await loadStats();
+    toast('Enquiry updated');
+  } else {
+    toast(data.message || 'Save failed', 'err');
+  }
+}
+
+async function updateEnqStatus(eid, status) {
+  const data = await api('PATCH', '/api/admin/enquiries/' + eid, { status });
+  if (data.success) {
+    await loadEnquiries();
+    await loadStats();
+    toast('Status → ' + status);
+  } else {
+    toast(data.message || 'Update failed', 'err');
+  }
+}
+
+async function deleteEnq(eid) {
+  if (!confirm('Delete this enquiry? This cannot be undone.')) return;
+  await api('DELETE', '/api/admin/enquiries/' + eid);
+  await loadEnquiries();
+  await loadStats();
+  toast('Enquiry deleted', 'err');
+}
+
+// ── Applications ───────────────────────────────────────────────────────────
+async function loadApplications() {
+  const data = await api('GET', '/api/admin/applications');
+  allApps = Array.isArray(data) ? data : [];
+  const wrap = document.getElementById('apps-table');
+  if (!allApps.length) {
+    wrap.innerHTML = '<div class="empty">No applications yet.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>Name</th><th>Position</th><th>Phone</th>
+        <th>Status</th><th>Date</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${allApps.map(a => {
+        const aid = id(a);
+        return `<tr>
+          <td>${a.name || '—'}<br><span style="color:var(--muted);font-size:.75rem">${a.email || ''}</span></td>
+          <td style="font-size:.82rem">${a.jobTitle || 'General'}</td>
+          <td style="font-size:.82rem">${a.phone || '—'}</td>
+          <td>${badge(a.status)}</td>
+          <td style="font-size:.75rem;color:var(--muted)">${fmt(a.createdAt)}</td>
+          <td>
+            <div class="actions">
+              <button class="action-btn" onclick="viewApp('${aid}')">View</button>
+              ${a.resumeFilename
+                ? `<a class="action-btn" href="/api/admin/applications/${aid}/resume?token=${TOKEN}" target="_blank">Resume</a>`
+                : ''}
+              <button class="action-btn" onclick="updateAppStatus('${aid}','reviewed')">Review</button>
+              <button class="action-btn danger" onclick="updateAppStatus('${aid}','rejected')">Reject</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function viewApp(aid) {
+  const a = allApps.find(x => id(x) === aid);
+  if (!a) { toast('Record not found', 'err'); return; }
+  document.getElementById('modal-body').innerHTML = `
+    <h3>Application Details</h3>
+    ${[
+      ['Name', a.name], ['Email', a.email], ['Phone', a.phone || '—'],
+      ['Position', a.jobTitle || 'General'], ['Experience', a.experience || '—'],
+      ['Current Company', a.currentCompany || '—'], ['Status', a.status]
+    ].map(([k, v]) => `<div class="detail-row"><strong>${k}</strong><span>${v}</span></div>`).join('')}
+    <div class="detail-row"><strong>Cover Note</strong><span style="white-space:pre-wrap">${a.coverNote || '—'}</span></div>
+    ${a.resumeFilename
+      ? `<div style="margin-top:12px">
+           <a class="btn btn-ghost" href="/api/admin/applications/${aid}/resume?token=${TOKEN}" target="_blank" style="font-size:.82rem">⬇ Download Resume</a>
+         </div>`
+      : ''}
+    <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
+      <select class="fi" id="app-status-sel" style="max-width:160px">
+        <option value="applied"  ${a.status === 'applied'  ? 'selected' : ''}>Applied</option>
+        <option value="reviewed" ${a.status === 'reviewed' ? 'selected' : ''}>Reviewed</option>
+        <option value="rejected" ${a.status === 'rejected' ? 'selected' : ''}>Rejected</option>
+      </select>
+      <button class="btn btn-green" onclick="saveApp('${aid}')">Save Changes</button>
+    </div>`;
+  openDetailModal();
+}
+
+async function saveApp(aid) {
+  const status = document.getElementById('app-status-sel').value;
+  const data = await api('PATCH', '/api/admin/applications/' + aid, { status });
+  if (data.success) {
+    closeDetailModal();
+    await loadApplications();
+    toast('Application updated');
+  } else {
+    toast(data.message || 'Save failed', 'err');
+  }
+}
+
+async function updateAppStatus(aid, status) {
+  const data = await api('PATCH', '/api/admin/applications/' + aid, { status });
+  if (data.success) {
+    await loadApplications();
+    toast('Status → ' + status);
+  } else {
+    toast(data.message || 'Update failed', 'err');
+  }
+}
+
+// ── Jobs ───────────────────────────────────────────────────────────────────
+async function loadJobs() {
+  const data = await api('GET', '/api/admin/jobs');
+  allJobs = Array.isArray(data) ? data : [];
+  const wrap = document.getElementById('jobs-table');
+  if (!allJobs.length) {
+    wrap.innerHTML = '<div class="empty">No job postings. Click "+ Add Job" to create one.</div>';
+    return;
+  }
+  wrap.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>Title</th><th>Department</th><th>Location</th>
+        <th>Status</th><th>Created</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${allJobs.map(j => {
+        const jid = id(j);
+        return `<tr>
+          <td>${j.title || '—'}</td>
+          <td style="font-size:.82rem">${j.department || '—'}</td>
+          <td style="font-size:.82rem">${j.location || '—'}</td>
+          <td>${badge(j.status === 'open' ? 'open' : 'closed')}</td>
+          <td style="font-size:.75rem;color:var(--muted)">${fmt(j.createdAt)}</td>
+          <td>
+            <div class="actions">
+              <button class="action-btn" onclick="editJob('${jid}')">Edit</button>
+              <button class="action-btn danger" onclick="deleteJob('${jid}')">Delete</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function openJobModal(job) {
+  document.getElementById('job-modal-title').textContent = job ? 'Edit Job Posting' : 'Add Job Posting';
+  document.getElementById('job-edit-id').value      = job ? id(job) : '';
+  document.getElementById('job-title').value        = job ? (job.title || '') : '';
+  document.getElementById('job-dept').value         = job ? (job.department || '') : '';
+  document.getElementById('job-location').value     = job ? (job.location || '') : '';
+  document.getElementById('job-requirements').value = job ? (job.requirements || '') : '';
+  document.getElementById('job-salary').value       = job ? (job.salary || '') : '';
+  document.getElementById('job-status').value       = job ? (job.status || 'open') : 'open';
+  document.getElementById('job-modal').classList.add('open');
+}
+
+function editJob(jid) {
+  const job = allJobs.find(j => id(j) === jid);
+  if (!job) { toast('Job not found', 'err'); return; }
+  openJobModal(job);
+}
+
+function closeJobModal() {
+  document.getElementById('job-modal').classList.remove('open');
+}
+
+async function saveJob() {
+  const jid = document.getElementById('job-edit-id').value;
+  const body = {
+    title:        document.getElementById('job-title').value.trim(),
+    department:   document.getElementById('job-dept').value.trim(),
+    location:     document.getElementById('job-location').value.trim(),
+    requirements: document.getElementById('job-requirements').value.trim(),
+    salary:       document.getElementById('job-salary').value.trim(),
+    status:       document.getElementById('job-status').value
+  };
+  if (!body.title) { toast('Title is required', 'err'); return; }
+
+  let data;
+  if (jid) {
+    data = await api('PUT', '/api/admin/jobs/' + jid, body);
+  } else {
+    data = await api('POST', '/api/admin/jobs', body);
+  }
+
+  if (data && (data._id || data.success !== false)) {
+    closeJobModal();
+    await loadJobs();
+    await loadStats();
+    toast(jid ? 'Job updated' : 'Job created');
+  } else {
+    toast(data.message || 'Save failed', 'err');
+  }
+}
+
+async function deleteJob(jid) {
+  if (!confirm('Delete this job posting? This cannot be undone.')) return;
+  const data = await api('DELETE', '/api/admin/jobs/' + jid);
+  if (data.success) {
+    await loadJobs();
+    await loadStats();
+    toast('Job deleted', 'err');
+  } else {
+    toast(data.message || 'Delete failed', 'err');
+  }
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────
+async function changePassword() {
+  const cur = document.getElementById('cur-pass').value;
+  const nw  = document.getElementById('new-pass').value;
+  const cfm = document.getElementById('confirm-pass').value;
+  if (!cur || !nw) { toast('All fields required', 'err'); return; }
+  if (nw !== cfm)  { toast('Passwords do not match', 'err'); return; }
+  const data = await api('POST', '/api/admin/change-password', { currentPassword: cur, newPassword: nw });
+  if (data.success) {
+    toast('Password changed. Signing out…');
+    setTimeout(doLogout, 1800);
+  } else {
+    toast(data.message || 'Error', 'err');
+  }
+}
+
+// ── Modals ─────────────────────────────────────────────────────────────────
+function openDetailModal()  { document.getElementById('detail-modal').classList.add('open'); }
+function closeDetailModal() { document.getElementById('detail-modal').classList.remove('open'); }
+
+document.getElementById('detail-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDetailModal();
+});
+document.getElementById('job-modal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeJobModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeDetailModal(); closeJobModal(); }
+});
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+checkAuth();
+</script>
+</body>
+</html>

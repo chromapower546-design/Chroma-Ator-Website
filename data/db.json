@@ -3,9 +3,31 @@
     "email": "admin@chroma-ator.com",
     "password": "chroma2026!",
     "name": "Chroma Executive",
-    "role": "superadmin"
+    "role": "superadmin",
+    "sessionTokens": [
+      "ca-admin-1795601137674-kt8uuzg99i"
+    ]
   },
-  "jobs": [],
+  "jobs": [
+    {
+      "id": "job-1795601189034",
+      "title": "Engineer",
+      "department": "Chocolate",
+      "location": "Noida",
+      "requirements": "a chocolate maker is needed",
+      "status": "open",
+      "createdAt": "2026-11-25T10:06:29.034Z"
+    },
+    {
+      "id": "job-1795514496251",
+      "title": "Chocolate manager",
+      "department": "Chocolate",
+      "location": "Preet Vihar",
+      "status": "open",
+      "requirements": "Engineering Degree",
+      "createdAt": "2026-11-24T10:01:36.251Z"
+    }
+  ],
   "enquiries": [
     {
       "id": "enq-1793340101843",
@@ -62,5 +84,21 @@
       "createdAt": "2026-10-28T06:01:17.482Z"
     }
   ],
-  "applications": []
+  "applications": [
+    {
+      "id": "app-1795514544091",
+      "jobId": "job-1795514496251",
+      "jobTitle": "Chocolate manager",
+      "name": "Asha",
+      "email": "atorchroma@gmail.com",
+      "phone": "1234567890",
+      "experience": "1",
+      "currentCompany": "Apple",
+      "coverNote": "please hire me",
+      "resumeFilename": null,
+      "resumeOriginalName": null,
+      "status": "applied",
+      "createdAt": "2026-11-24T10:02:24.091Z"
+    }
+  ]
 }

@@ -418,9 +418,9 @@ html[data-theme="dark"] .related-card {
   border-color: var(--c-border);
   box-shadow: 0 3px 14px rgba(0, 0, 0, .28);
 }
-html[data-theme="dark"] .related-card span { color: #6EE7A8; }
-html[data-theme="dark"] .related-card h3 { color: #F2F7F4; }
-html[data-theme="dark"] .related-card p { color: #A4B8AC; }
+html[data-theme="dark"] .related-card span { color: #9BE5A8; }
+html[data-theme="dark"] .related-card h3 { color: #ffffff; }
+html[data-theme="dark"] .related-card p { color: #eef2f1; }
 
 html[data-theme="dark"] .factory-shot {
   background: #0F1E16;
@@ -487,6 +487,13 @@ html[data-theme="dark"] .intl-kicker::before { background: #6EE7A8; }
 html[data-theme="dark"] .intl-clients { border-top-color: rgba(255, 255, 255, .1); }
 html[data-theme="dark"] .intl-clients__label,
 html[data-theme="dark"] .intl-subhead { color: #A4B8AC; }
+html[data-theme="dark"] .intl-clients__grid img {
+  height: 46px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
 
 html[data-theme="dark"] .intl-product-card,
 html[data-theme="dark"] .intl-additional,
