@@ -4165,7 +4165,7 @@ body.catalog-open { overflow: hidden; }
 
 .related-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 .related-card {
@@ -4233,6 +4233,28 @@ body.catalog-open { overflow: hidden; }
 .related-card:hover .related-card__bg {
   transform: scale(1.07);
   opacity: 1;
+}
+
+.related-card--graphic {
+  background: #07140d;
+}
+.related-card__bg--odorizer {
+  background-color: #07140d;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(155,229,168,.06) 0 1px, transparent 1px 30px),
+    radial-gradient(110% 80% at 24% 8%, rgba(60,190,130,.26), transparent 62%),
+    linear-gradient(210deg, #0e2a22 0%, #07140d 60%, #050c08 100%);
+}
+.related-card__icon {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 48px;
+  height: 48px;
+  color: #9BE5A8;
+  opacity: .4;
+  z-index: 1;
+  pointer-events: none;
 }
 
 @media (max-width: 1080px) {
