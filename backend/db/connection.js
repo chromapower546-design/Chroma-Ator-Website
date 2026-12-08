@@ -8,6 +8,10 @@ let connected = false;
 
 async function connectDB() {
   if (connected) return;
+  if (process.env.NODE_ENV === 'production' && !process.env.MONGODB_URI) {
+    console.error('  ✗ MONGODB_URI must be set explicitly in production.');
+    process.exit(1);
+  }
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/chroma-ator';
   try {
     await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });

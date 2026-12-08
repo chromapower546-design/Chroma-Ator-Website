@@ -57,10 +57,10 @@ The repository runs two Node.js applications against the same MongoDB database:
 | Layer | Technology |
 | --- | --- |
 | Frontend | HTML5, vanilla JavaScript SPA, Tailwind CSS (CDN), custom CSS, Three.js, Lucide icons |
-| Public server | Node.js, Express 5, Multer, Nodemailer, CORS, dotenv |
+| Public server | Node.js, Express 5, Multer, Nodemailer, Helmet, express-rate-limit, dotenv |
 | Database | MongoDB with Mongoose 9 |
 | Admin portal | Express, vanilla JavaScript dashboard, token authentication |
-| Assets | Static files under `public/`, uploaded resumes under `uploads/` |
+| Assets | Static files under `public/`; resume uploads stored privately in `uploads/` |
 
 ## Project Structure
 
@@ -72,10 +72,14 @@ Chroma-Ator-Website/
 │   ├── admin-server.js          # Local-only admin API and dashboard server
 │   ├── admin/
 │   │   └── index.html           # Admin SPA
+│   ├── lib/
+│   │   ├── passwords.js         # scrypt hashing and token helpers
+│   │   └── validation.js        # Shared input validation
 │   └── db/
 │       ├── connection.js        # MongoDB connection
 │       ├── models.js            # Enquiry, Application, Job, Admin models
-│       └── seed.js              # One-time seed from data/db.json
+│       ├── seed.js              # One-time seed with hashed admin account
+│       └── set-admin-password.js # Safe admin password rotation
 ├── public/
 │   ├── index.html               # Public app shell
 │   ├── app.js                   # SPA router, views, modals, form handlers
@@ -89,8 +93,9 @@ Chroma-Ator-Website/
 │   ├── js/3d/                   # Three.js product models and viewer
 │   └── vendor/                  # Local Three.js and Lucide builds
 ├── data/
-│   └── db.json                  # Bootstrap data used by the seed script
-├── uploads/                     # Runtime resume uploads (created automatically)
+│   ├── db.example.json          # Safe, empty seed template (tracked)
+│   └── db.json                  # Optional local seed data (ignored by git)
+├── uploads/                     # Runtime resume uploads (ignored by git)
 ├── .env.example                 # Environment variable template
 ├── package.json
 └── README.md
@@ -127,8 +132,12 @@ cp .env.example .env
 | --- | --- | --- | --- |
 | `MONGODB_URI` | Yes | `mongodb://127.0.0.1:27017/chroma-ator` | MongoDB connection string. Use an Atlas URI for hosted deployments. |
 | `PORT` | No | `5000` | Port for the public website. |
+| `TRUST_PROXY` | No | `0` | Set to `1` only when running behind a trusted reverse proxy/load balancer so rate limits see real client IPs. |
 | `ADMIN_PORT` | No | `5001` | Port for the admin portal. |
-| `ADMIN_SECRET` | Yes, for admin | — | Strong secret for the admin server. The server refuses to start without it. |
+| `ADMIN_SECRET` | Yes, for admin | — | Strong secret of at least 32 characters. It also signs admin session tokens. |
+| `ADMIN_SESSION_HOURS` | No | `12` | Admin session lifetime, from 1 to 168 hours. |
+| `ADMIN_EMAIL` | Optional | `admin@chroma-ator.com` | Email stored on the admin account when seeding or rotating the password. |
+| `ADMIN_PASSWORD` | Optional | Generated | Used only by `npm run seed` and `npm run admin:password`. Minimum 12 characters. |
 | `SMTP_HOST` | Optional | — | SMTP server hostname. |
 | `SMTP_PORT` | Optional | `587` | SMTP port; `587` for STARTTLS, `465` for implicit TLS. |
 | `SMTP_SECURE` | Optional | Auto | Set to `true` for implicit TLS. Port `465` enables it automatically when omitted. |
@@ -146,9 +155,11 @@ With MongoDB running and `MONGODB_URI` configured:
 npm run seed
 ```
 
-This imports `data/db.json` into MongoDB and creates the bootstrap admin account. The seed script replaces the admin account and repopulates the enquiries, applications, and jobs collections from the seed file, so run it only for initial setup or when you intentionally want to reset that data.
+This imports `data/db.json` when it exists, otherwise the tracked `data/db.example.json` template. The seed script always creates a fresh admin account using a **scrypt password hash**; it never reuses a password from the seed file.
 
-The bootstrap admin password is stored in `data/db.json`. Change it immediately after the first login through the admin portal.
+Set `ADMIN_PASSWORD` to at least 12 characters to choose the initial password. If it is omitted, a strong password is generated and printed once in the terminal. Store it in a password manager and change it after signing in.
+
+The seed script replaces the admin account and repopulates any enquiries, applications, and jobs present in the seed file. Run it only for initial setup or when you intentionally want to reset that data.
 
 ### 4. Start the applications
 
@@ -167,7 +178,7 @@ npm run start:admin
 | Application | URL | Notes |
 | --- | --- | --- |
 | Public website | <http://localhost:5000> | Serves the SPA, static assets, and public API. |
-| Admin portal | <http://localhost:5001> | Bound to `127.0.0.1`; use the password from `data/db.json` for the first login. |
+| Admin portal | <http://localhost:5001> | Bound to `127.0.0.1`; sign in with the password set or generated during seeding. |
 
 Both applications must use the same `MONGODB_URI` to share enquiries, applications, and jobs.
 
@@ -179,7 +190,8 @@ Both applications must use the same `MONGODB_URI` to share enquiries, applicatio
 | `npm run dev` | Alias for starting the public website. |
 | `npm run start:admin` | Start the admin portal on `127.0.0.1:5001`. |
 | `npm run dev:admin` | Alias for starting the admin portal. |
-| `npm run seed` | Import `data/db.json` into MongoDB. |
+| `npm run seed` | Import the local seed data and create a hashed admin account. |
+| `npm run admin:password` | Rotate the admin password without touching other data. |
 | `npm test` | Placeholder; no automated test suite is configured yet. |
 
 ## API Reference
@@ -188,6 +200,7 @@ Both applications must use the same `MONGODB_URI` to share enquiries, applicatio
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
+| `GET` | `/api/health` | Health check with database connection state. |
 | `GET` | `/api/products` | List all products. |
 | `GET` | `/api/products/:slug` | Fetch one product by slug. |
 | `GET` | `/api/industries` | List all industries. |
@@ -198,13 +211,13 @@ Both applications must use the same `MONGODB_URI` to share enquiries, applicatio
 
 `POST /api/enquiries` accepts JSON. `name`, `email`, and `phone` are required; `type` defaults to `quote` and may be `quote`, `contact`, `distributor`, or `international`.
 
-`POST /api/applications` accepts `multipart/form-data` with `fullName`, `email`, `phone`, optional `jobId`, `jobTitle`, `experience`, `currentCompany`, `coverNote`, and a `resume` file. Resume uploads are limited to **5 MB**.
+`POST /api/applications` accepts `multipart/form-data` with `fullName`, `email`, `phone`, optional `jobId`, `jobTitle`, `experience`, `currentCompany`, `coverNote`, and a `resume` file. Resume uploads must be PDF, DOC, or DOCX and are limited to **5 MB**.
 
 Successful submissions return a reference ID and a `notificationSent` flag. When SMTP is unavailable or misconfigured, the record is still saved and the UI asks the visitor to contact sales directly.
 
 ### Admin API
 
-The admin API is only available from the admin server and requires an `x-admin-token` header or a `token` query parameter. Tokens are issued by the login endpoint.
+The admin API is only available from the admin server and requires an `x-admin-token` header. Tokens are issued by the login endpoint, expire after `ADMIN_SESSION_HOURS` (default 12), and are stored as keyed hashes rather than raw values.
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
@@ -222,6 +235,14 @@ The admin API is only available from the admin server and requires an `x-admin-t
 | `POST` | `/api/admin/change-password` | Change the admin password and invalidate sessions. |
 
 ## Data and Content Management
+
+### Why `data/` is ignored
+
+`data/` is for local seed input, not application data. Live enquiries, applications, jobs, and the admin account are stored in MongoDB.
+
+Only `data/db.example.json` is tracked. It contains an empty, safe template. A local `data/db.json` is optional, ignored by git, and may contain imports or test records; never commit it. Likewise, `uploads/` contains candidate resumes and is ignored by git.
+
+If a previous version of this repository committed `data/db.json` or `db.js`, treat any credentials or personal data in those files as exposed. Rotate the admin password, invalidate sessions, and remove them from Git history before publishing the repository.
 
 ### Product, industry, and project data
 
@@ -241,7 +262,7 @@ MongoDB collections are defined in `backend/db/models.js`:
 - `enquiries` — quotes, contact messages, distributor enquiries, and international enquiries.
 - `applications` — job applications and resume metadata.
 - `jobs` — public job openings.
-- `admins` — admin profile, password, and active session tokens.
+- `admins` — admin profile, scrypt password hash, and keyed session-token hashes.
 
 Uploaded resumes are stored in `uploads/` using randomized filenames. The directory is created automatically and should be backed up and persisted in production deployments.
 
@@ -254,6 +275,33 @@ ssh -L 5001:127.0.0.1:5001 user@your-server
 ```
 
 Then open <http://localhost:5001> locally.
+
+Admin passwords are stored as scrypt hashes. Legacy plaintext passwords are rejected; run `npm run admin:password` once to replace them with a hashed password. Session tokens expire after `ADMIN_SESSION_HOURS`, are stored as keyed hashes, and are invalidated when the password is changed or `ADMIN_SECRET` is rotated.
+
+To rotate the password without touching enquiries, applications, or jobs:
+
+```bash
+npm run admin:password
+```
+
+Set `ADMIN_PASSWORD` to choose a password, or omit it to generate and print a strong one. All sessions are invalidated.
+
+## Security
+
+The deployment posture is deliberately conservative:
+
+- **Admin isolation** — the admin server binds to `127.0.0.1` and is never part of the public site process.
+- **Password hashing** — scrypt with random salts; legacy plaintext passwords are rejected until rotated with `npm run admin:password`.
+- **Session protection** — HMAC-hashed tokens, 12-hour default expiry, five-session limit, header-only authentication, and immediate invalidation on logout or password change.
+- **Brute-force protection** — login is limited to 5 failed attempts per 15 minutes per IP; public submissions are limited to 10 per 15 minutes per IP.
+- **Security headers** — Helmet with an explicit CSP, frame denial, MIME sniffing protection, and a strict referrer policy.
+- **CORS removed** — the public site and API are same-origin; no wildcard cross-origin access is enabled.
+- **Upload hardening** — resumes must be PDF, DOC, or DOCX, are capped at 5 MB, use random filenames, and are downloaded only through the authenticated admin endpoint. `uploads/` is not statically served.
+- **Input hardening** — request sizes, field lengths, email/phone formats, statuses, and MongoDB object IDs are validated before use.
+- **XSS hardening** — admin-rendered customer data and public job listings are HTML-escaped before insertion into the page.
+- **Secret handling** — `.env`, `data/`, and `uploads/` are ignored; `ADMIN_SECRET` must be at least 32 characters.
+
+Keep `uploads/` backed up and private, and restrict MongoDB network access to the application host.
 
 ## SMTP Notifications
 
@@ -275,21 +323,34 @@ Restart the servers after changing `.env`.
 The project has no frontend build step. Express serves the files in `public/` directly.
 
 1. Install production dependencies with `npm ci --omit=dev`.
-2. Set all environment variables through your hosting provider or a production `.env` file.
-3. Use a managed MongoDB instance and restrict network access to the application.
-4. Run the public site behind an HTTPS reverse proxy (Nginx, Caddy, or a platform equivalent).
-5. Run the admin portal separately and keep it bound to loopback; do not expose port `5001` publicly.
-6. Persist and back up the `uploads/` directory if applications with resumes are accepted.
-7. Use a process manager or platform service to keep both Node.js processes running.
+2. Set `NODE_ENV=production` and configure all environment variables through your hosting provider or a production `.env` file.
+3. Use a managed MongoDB instance with TLS, a dedicated database user, and an IP allowlist limited to the application host.
+4. Run the public site behind an HTTPS reverse proxy (Nginx, Caddy, or a platform equivalent). Set `TRUST_PROXY=1` only when that proxy is trusted.
+5. Run the admin portal separately on the same host and keep it bound to loopback; do not expose port `5001` publicly. Use an SSH tunnel or VPN for remote access.
+6. Generate a unique `ADMIN_SECRET` of at least 32 characters and set a strong initial admin password. Rotate both if they have ever been shared or committed.
+7. Persist and back up the `uploads/` directory if applications with resumes are accepted. Do not place it under `public/`.
+8. Use a process manager or platform service to keep both Node.js processes running.
+9. Confirm the public site sends HTTPS, `Content-Security-Policy`, `X-Content-Type-Options`, and `X-Frame-Options` headers after deployment.
 
 To reset the database during development, rerun `npm run seed` with the appropriate `MONGODB_URI`. Do not run the seed script against production data unless you intend to replace the seeded collections.
+
+### If `data/db.json` was previously committed
+
+Earlier versions of this repository tracked `data/db.json` and a `db.js` seed script. Both contained an admin password and sample customer data. Removing them from the working tree is not enough:
+
+1. Rotate the admin password with `npm run admin:password` and invalidate all sessions.
+2. Treat any customer names, emails, or phone numbers from that file as exposed.
+3. Remove the file from Git history before publishing, for example with `git filter-repo` or the BFG Repo-Cleaner.
+4. Force-push the rewritten history only after coordinating with anyone who has cloned the repository.
 
 ## Troubleshooting
 
 | Problem | Check |
 | --- | --- |
 | `MongoDB connection failed` | Confirm MongoDB is running, `MONGODB_URI` is correct, and Atlas network access/IP allowlists include your host. |
-| Admin server exits immediately | `ADMIN_SECRET` is missing. Add a strong value to `.env`. |
+| Admin server exits immediately | `ADMIN_SECRET` is missing or shorter than 32 characters. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
+| Admin sign-in is rate-limited | Five failed attempts per 15 minutes are allowed per IP. Wait for the window to reset or restart the admin server. |
+| Admin session expires quickly | Adjust `ADMIN_SESSION_HOURS`; changing `ADMIN_SECRET` invalidates all sessions immediately. |
 | Emails are not delivered | Verify SMTP host, port, credentials, and TLS mode. The submission is still saved in the admin portal. |
 | `EADDRINUSE` | Another process is using `PORT` or `ADMIN_PORT`; change the value in `.env`. |
 | 3D studio does not render | The product photo fallback is shown when WebGL is unavailable. Check browser hardware acceleration and console errors. |

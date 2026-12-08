@@ -3,73 +3,185 @@
  * Binds to 127.0.0.1:5001 — never expose this port publicly.
  *
  * Required .env:
- *   MONGODB_URI=mongodb://...   (or uses local default)
- *   ADMIN_SECRET=<strong-key>   (required)
- *   ADMIN_PORT=5001             (optional)
+ *   MONGODB_URI=mongodb://...        (or uses local default)
+ *   ADMIN_SECRET=<32+ characters>    (required; also signs session tokens)
+ *   ADMIN_PORT=5001                  (optional)
+ *   ADMIN_SESSION_HOURS=12           (optional)
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 
-const express = require('express');
-const path    = require('path');
-const fs      = require('fs');
+const crypto   = require('crypto');
+const express  = require('express');
+const path     = require('path');
+const fs       = require('fs');
+const helmet   = require('helmet');
+const rateLimit = require('express-rate-limit');
 
-const connectDB                           = require('./db/connection');
+const connectDB = require('./db/connection');
 const { Enquiry, Application, Job, Admin } = require('./db/models');
+const {
+  hashPassword,
+  verifyPassword,
+  isPasswordHash,
+  validatePassword,
+  hashToken,
+} = require('./lib/passwords');
+const {
+  cleanString,
+  isObjectId,
+  ENQUIRY_STATUSES,
+  APPLICATION_STATUSES,
+  JOB_STATUSES,
+} = require('./lib/validation');
 
 const app          = express();
-const ADMIN_PORT   = Number(process.env.ADMIN_PORT  || 5001);
+const ADMIN_PORT   = Number(process.env.ADMIN_PORT || 5001);
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
+const SESSION_HOURS = Number(process.env.ADMIN_SESSION_HOURS || 12);
+const SESSION_TTL_MS = SESSION_HOURS * 60 * 60 * 1000;
+const uploadDir    = path.join(__dirname, '..', 'uploads');
 
-if (!ADMIN_SECRET) {
-  console.error('[ADMIN] FATAL: ADMIN_SECRET is not set in .env — refusing to start.');
+if (!ADMIN_SECRET || ADMIN_SECRET.length < 32 || ADMIN_SECRET === 'replace-with-a-long-random-secret') {
+  console.error('[ADMIN] FATAL: ADMIN_SECRET must be a unique value of at least 32 characters.');
+  console.error('[ADMIN] Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"');
+  process.exit(1);
+}
+if (!Number.isInteger(ADMIN_PORT) || ADMIN_PORT < 1 || ADMIN_PORT > 65535) {
+  console.error('[ADMIN] FATAL: ADMIN_PORT must be a valid port number.');
+  process.exit(1);
+}
+if (!Number.isFinite(SESSION_HOURS) || SESSION_HOURS <= 0 || SESSION_HOURS > 168) {
+  console.error('[ADMIN] FATAL: ADMIN_SESSION_HOURS must be between 1 and 168.');
   process.exit(1);
 }
 
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
+}
+
+app.disable('x-powered-by');
+
+// ── Security headers ──────────────────────────────────────────────────────────
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+      imgSrc: ["'self'", 'data:'],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'", "'unsafe-inline'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+  referrerPolicy: { policy: 'no-referrer' },
+}));
+
 // ── Middleware ────────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(express.static(path.join(__dirname, 'admin')));
+app.use(express.json({ limit: '64kb' }));
+app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
-const uploadDir = path.join(__dirname, '..', 'uploads');
-app.use('/uploads', express.static(uploadDir));
+function rateLimiter(options) {
+  return rateLimit({
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many requests. Please try again later.' },
+    ...options,
+  });
+}
 
-// ── Auth middleware ───────────────────────────────────────────────────────────
+app.use('/api', rateLimiter({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+app.use(express.static(path.join(__dirname, 'admin'), { dotfiles: 'deny' }));
+
+// ── Session helpers ───────────────────────────────────────────────────────────
+function createToken() {
+  return `ca-admin-${Date.now()}-${crypto.randomBytes(24).toString('hex')}`;
+}
+
+function tokenIssuedAt(token) {
+  const match = /^ca-admin-(\d{13})-[a-f0-9]{48}$/.exec(token);
+  return match ? Number(match[1]) : 0;
+}
+
+function requestToken(req) {
+  const token = req.get('x-admin-token');
+  return typeof token === 'string' ? token : '';
+}
+
+function invalidSession(res, message = 'Session expired. Please sign in again.') {
+  return res.status(401).json({ success: false, message });
+}
+
 async function requireAuth(req, res, next) {
-  const token = req.headers['x-admin-token'] || req.query.token;
-  if (!token) return res.status(401).json({ success: false, message: 'Missing token' });
-  if (token === ADMIN_SECRET) return next();
-  const admin = await Admin.findOne({ sessionTokens: token });
-  if (!admin) return res.status(403).json({ success: false, message: 'Forbidden' });
+  const token = requestToken(req);
+  if (!token) return invalidSession(res, 'Missing session token.');
+
+  const issuedAt = tokenIssuedAt(token);
+  const age = Date.now() - issuedAt;
+  if (!issuedAt || age < -60 * 1000 || age > SESSION_TTL_MS) {
+    return invalidSession(res);
+  }
+
+  const admin = await Admin.findOne({ sessionTokens: hashToken(token, ADMIN_SECRET) });
+  if (!admin) return invalidSession(res);
+
   req.admin = admin;
+  req.tokenHash = hashToken(token, ADMIN_SECRET);
   next();
 }
 
 // ── Auth routes ───────────────────────────────────────────────────────────────
-app.post('/api/auth/login', async (req, res) => {
-  const { password } = req.body;
-  const admin = await Admin.findOne({});
-  if (!admin || password !== admin.password) {
-    return res.status(401).json({ success: false, message: 'Invalid password' });
+app.post('/api/auth/login', rateLimiter({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+}), async (req, res) => {
+  const body = req.body || {};
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!password || password.length > 256) {
+    return res.status(401).json({ success: false, message: 'Invalid password.' });
   }
-  const token = `ca-admin-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  admin.sessionTokens = [token, ...admin.sessionTokens].slice(0, 5);
+
+  const admin = await Admin.findOne({}).select('+password');
+  const valid = admin ? await verifyPassword(password, admin.password) : false;
+  if (!valid) {
+    return res.status(401).json({ success: false, message: 'Invalid password.' });
+  }
+  if (!isPasswordHash(admin.password)) {
+    return res.status(403).json({
+      success: false,
+      message: 'This admin password is stored in the legacy format. Run "npm run admin:password" on the server to set a new hashed password.'
+    });
+  }
+
+  const token = createToken();
+  admin.sessionTokens = [hashToken(token, ADMIN_SECRET), ...admin.sessionTokens].slice(0, 5);
   await admin.save();
+
   res.json({ success: true, token, name: admin.name, role: admin.role });
 });
 
 app.post('/api/auth/logout', requireAuth, async (req, res) => {
-  const token = req.headers['x-admin-token'] || req.query.token;
-  const admin = await Admin.findOne({});
-  if (admin) {
-    admin.sessionTokens = admin.sessionTokens.filter(t => t !== token);
-    await admin.save();
-  }
+  req.admin.sessionTokens = req.admin.sessionTokens.filter(t => t !== req.tokenHash);
+  await req.admin.save();
   res.json({ success: true });
 });
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
-  const admin = await Admin.findOne({});
-  res.json({ success: true, user: { name: admin.name, email: admin.email, role: admin.role } });
+  res.json({
+    success: true,
+    user: { name: req.admin.name, email: req.admin.email, role: req.admin.role }
+  });
 });
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
@@ -85,23 +197,40 @@ app.get('/api/admin/stats', requireAuth, async (req, res) => {
 
 // ── Enquiries ─────────────────────────────────────────────────────────────────
 app.get('/api/admin/enquiries', requireAuth, async (req, res) => {
-  const filter = req.query.status ? { status: req.query.status } : {};
-  const list = await Enquiry.find(filter).sort({ createdAt: -1 });
+  const status = ENQUIRY_STATUSES.has(req.query.status) ? req.query.status : null;
+  const list = await Enquiry.find(status ? { status } : {}).sort({ createdAt: -1 });
   res.json(list);
 });
 
 app.patch('/api/admin/enquiries/:id', requireAuth, async (req, res) => {
-  const { status, adminNotes } = req.body;
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid enquiry ID.' });
+  }
+
+  const body = req.body || {};
   const update = { updatedAt: new Date() };
-  if (status)              update.status     = status;
-  if (adminNotes !== undefined) update.adminNotes = adminNotes;
+
+  if (body.status !== undefined) {
+    if (!ENQUIRY_STATUSES.has(body.status)) {
+      return res.status(400).json({ success: false, message: 'Invalid enquiry status.' });
+    }
+    update.status = body.status;
+  }
+  if (body.adminNotes !== undefined) {
+    update.adminNotes = cleanString(body.adminNotes, 5000);
+  }
+
   const doc = await Enquiry.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!doc) return res.status(404).json({ success: false, message: 'Not found' });
   res.json({ success: true, data: doc });
 });
 
 app.delete('/api/admin/enquiries/:id', requireAuth, async (req, res) => {
-  await Enquiry.findByIdAndDelete(req.params.id);
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid enquiry ID.' });
+  }
+  const doc = await Enquiry.findByIdAndDelete(req.params.id);
+  if (!doc) return res.status(404).json({ success: false, message: 'Not found' });
   res.json({ success: true });
 });
 
@@ -112,7 +241,14 @@ app.get('/api/admin/applications', requireAuth, async (req, res) => {
 });
 
 app.patch('/api/admin/applications/:id', requireAuth, async (req, res) => {
-  const { status } = req.body;
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid application ID.' });
+  }
+  const status = (req.body || {}).status;
+  if (!APPLICATION_STATUSES.has(status)) {
+    return res.status(400).json({ success: false, message: 'Invalid application status.' });
+  }
+
   const doc = await Application.findByIdAndUpdate(
     req.params.id, { status, updatedAt: new Date() }, { new: true }
   );
@@ -121,56 +257,138 @@ app.patch('/api/admin/applications/:id', requireAuth, async (req, res) => {
 });
 
 app.get('/api/admin/applications/:id/resume', requireAuth, async (req, res) => {
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid application ID.' });
+  }
+
   const doc = await Application.findById(req.params.id);
-  if (!doc || !doc.resumeFilename) return res.status(404).send('No resume');
-  const filePath = path.join(uploadDir, doc.resumeFilename);
-  if (fs.existsSync(filePath)) res.download(filePath, doc.resumeOriginalName || doc.resumeFilename);
-  else res.status(404).send('File missing on disk');
+  if (!doc || !doc.resumeFilename) {
+    return res.status(404).json({ success: false, message: 'No resume found.' });
+  }
+
+  const filename = path.basename(doc.resumeFilename);
+  const filePath = path.join(uploadDir, filename);
+  if (!filePath.startsWith(uploadDir + path.sep) || !fs.existsSync(filePath)) {
+    return res.status(404).json({ success: false, message: 'Resume file is missing.' });
+  }
+
+  const downloadName = path.basename(doc.resumeOriginalName || filename)
+    .replace(/[\r\n"]/g, '')
+    .slice(0, 200) || 'resume';
+  res.download(filePath, downloadName);
 });
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
+function jobFields(body, { partial = false } = {}) {
+  const input = body || {};
+  const fields = {};
+
+  if (!partial || input.title !== undefined) {
+    const title = cleanString(input.title, 160);
+    if (!title) return { error: 'Job title is required.' };
+    fields.title = title;
+  }
+  if (!partial || input.department !== undefined) {
+    fields.department = cleanString(input.department, 80);
+  }
+  if (!partial || input.location !== undefined) {
+    fields.location = cleanString(input.location, 120);
+  }
+  if (!partial || input.requirements !== undefined) {
+    fields.requirements = cleanString(input.requirements, 5000);
+  }
+  if (!partial || input.salary !== undefined) {
+    fields.salary = cleanString(input.salary, 80);
+  }
+  if (!partial || input.status !== undefined) {
+    if (input.status !== undefined && !JOB_STATUSES.has(input.status)) {
+      return { error: 'Invalid job status.' };
+    }
+    fields.status = input.status || 'open';
+  }
+
+  return { fields };
+}
+
 app.get('/api/admin/jobs', requireAuth, async (req, res) => {
   const list = await Job.find().sort({ createdAt: -1 });
   res.json(list);
 });
 
 app.post('/api/admin/jobs', requireAuth, async (req, res) => {
-  const doc = await Job.create({ ...req.body, status: req.body.status || 'open' });
+  const { fields, error } = jobFields(req.body);
+  if (error) return res.status(400).json({ success: false, message: error });
+  const doc = await Job.create(fields);
   res.status(201).json(doc);
 });
 
 app.put('/api/admin/jobs/:id', requireAuth, async (req, res) => {
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid job ID.' });
+  }
+  const { fields, error } = jobFields(req.body, { partial: true });
+  if (error) return res.status(400).json({ success: false, message: error });
+
   const doc = await Job.findByIdAndUpdate(
-    req.params.id, { ...req.body, updatedAt: new Date() }, { new: true }
+    req.params.id,
+    { ...fields, updatedAt: new Date() },
+    { new: true, runValidators: true }
   );
-  if (!doc) return res.status(404).json({ message: 'Not found' });
+  if (!doc) return res.status(404).json({ success: false, message: 'Not found' });
   res.json(doc);
 });
 
 app.delete('/api/admin/jobs/:id', requireAuth, async (req, res) => {
-  await Job.findByIdAndDelete(req.params.id);
+  if (!isObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, message: 'Invalid job ID.' });
+  }
+  const doc = await Job.findByIdAndDelete(req.params.id);
+  if (!doc) return res.status(404).json({ success: false, message: 'Not found' });
   res.json({ success: true });
 });
 
 // ── Change password ───────────────────────────────────────────────────────────
 app.post('/api/admin/change-password', requireAuth, async (req, res) => {
-  const { currentPassword, newPassword } = req.body;
-  const admin = await Admin.findOne({});
-  if (!admin || currentPassword !== admin.password) {
-    return res.status(401).json({ success: false, message: 'Current password incorrect' });
+  const body = req.body || {};
+  const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : '';
+  const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
+
+  const admin = await Admin.findById(req.admin._id).select('+password');
+  if (!admin || !(await verifyPassword(currentPassword, admin.password))) {
+    return res.status(400).json({ success: false, message: 'Current password is incorrect.' });
   }
-  if (!newPassword || newPassword.length < 8) {
-    return res.status(400).json({ success: false, message: 'New password must be at least 8 characters' });
+
+  const passwordError = validatePassword(newPassword);
+  if (passwordError) {
+    return res.status(400).json({ success: false, message: passwordError });
   }
-  admin.password = newPassword;
+  if (newPassword === currentPassword) {
+    return res.status(400).json({ success: false, message: 'Choose a password you have not used before.' });
+  }
+
+  admin.password = await hashPassword(newPassword);
   admin.sessionTokens = [];
   await admin.save();
-  res.json({ success: true, message: 'Password changed. Please log in again.' });
+
+  res.json({ success: true, message: 'Password changed. Please sign in again.' });
 });
 
-// ── SPA fallback ──────────────────────────────────────────────────────────────
+// ── SPA fallback and error handling ───────────────────────────────────────────
+app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'API endpoint not found.' }));
 app.get('/{*path}', (req, res) => {
   res.sendFile(path.join(__dirname, 'admin', 'index.html'));
+});
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+    return res.status(400).json({ success: false, message: 'Invalid request.' });
+  }
+  if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+    return res.status(400).json({ success: false, message: 'Invalid request data.' });
+  }
+  console.error('[ADMIN] Request error:', err && err.message ? err.message : err);
+  res.status(500).json({ success: false, message: 'Request failed.' });
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────

@@ -1,22 +1,97 @@
 require('dotenv').config();
 
+const crypto     = require('crypto');
 const express    = require('express');
-const cors       = require('cors');
 const path       = require('path');
 const multer     = require('multer');
 const fs         = require('fs');
 const nodemailer = require('nodemailer');
+const helmet     = require('helmet');
+const rateLimit  = require('express-rate-limit');
+const mongoose   = require('mongoose');
 
-const connectDB               = require('./backend/db/connection');
+const connectDB = require('./backend/db/connection');
 const { Enquiry, Application, Job } = require('./backend/db/models');
 const { PRODUCTS, INDUSTRIES, PROJECTS } = require('./products-data');
+const {
+  ENQUIRY_TYPES,
+  cleanString,
+  oneLine,
+  isEmail,
+  isPhone,
+} = require('./backend/lib/validation');
 
-const app         = express();
-const PORT        = process.env.PORT || 5000;
-const SALES_EMAIL = process.env.NOTIFY_EMAIL || 'sales@chroma-ator.com';
+const app           = express();
+const PORT          = Number(process.env.PORT || 5000);
+const SALES_EMAIL   = process.env.NOTIFY_EMAIL || 'sales@chroma-ator.com';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const publicDir     = path.join(__dirname, 'public');
+const uploadDir     = path.join(__dirname, 'uploads');
 let mailTransporter;
 
-// ── Mail ────────────────────────────────────────────────────────────────────
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error('  ✗ PORT must be a valid port number.');
+  process.exit(1);
+}
+
+app.disable('x-powered-by');
+
+// Trust proxy only when explicitly configured (needed for correct rate-limit
+// client IPs behind Nginx, Caddy, or a hosting platform load balancer).
+if (process.env.TRUST_PROXY && process.env.TRUST_PROXY !== '0' && process.env.TRUST_PROXY !== 'false') {
+  const trustProxy = process.env.TRUST_PROXY === 'true' ? 1 : Number(process.env.TRUST_PROXY);
+  if (Number.isInteger(trustProxy) && trustProxy > 0) app.set('trust proxy', trustProxy);
+}
+
+// ── Security headers ─────────────────────────────────────────────────────────
+const cspDirectives = {
+  defaultSrc: ["'self'"],
+  baseUri: ["'self'"],
+  formAction: ["'self'"],
+  frameAncestors: ["'none'"],
+  frameSrc: ["'self'", 'https://www.google.com', 'https://maps.google.com'],
+  fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+  imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+  objectSrc: ["'none'"],
+  scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdn.tailwindcss.com'],
+  styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+  connectSrc: ["'self'"],
+  workerSrc: ["'self'", 'blob:'],
+  manifestSrc: ["'self'"],
+};
+if (IS_PRODUCTION) cspDirectives.upgradeInsecureRequests = [];
+
+app.use(helmet({
+  contentSecurityPolicy: { useDefaults: false, directives: cspDirectives },
+  crossOriginEmbedderPolicy: false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+}));
+
+// ── Request parsing and rate limits ──────────────────────────────────────────
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: false, limit: '64kb' }));
+
+function rateLimiter(options) {
+  return rateLimit({
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: 'Too many requests. Please try again later.' },
+    ...options,
+  });
+}
+
+app.use('/api', rateLimiter({ windowMs: 15 * 60 * 1000, limit: 300 }));
+app.use(
+  ['/api/enquiries', '/api/applications'],
+  rateLimiter({ windowMs: 15 * 60 * 1000, limit: 10 })
+);
+
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+// ── Mail ─────────────────────────────────────────────────────────────────────
 function getMailTransporter() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT || 587);
@@ -40,7 +115,11 @@ async function notifySales({ id, subject, replyTo, text, attachments = [] }) {
     const transporter = getMailTransporter();
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER || SALES_EMAIL,
-      to: SALES_EMAIL, replyTo, subject, text, attachments
+      to: SALES_EMAIL,
+      replyTo,
+      subject: oneLine(subject, 200),
+      text,
+      attachments
     });
     return true;
   } catch (err) {
@@ -49,29 +128,56 @@ async function notifySales({ id, subject, replyTo, text, attachments = [] }) {
   }
 }
 
-// ── Middleware ───────────────────────────────────────────────────────────────
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// ── File uploads ─────────────────────────────────────────────────────────────
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
+}
 
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+const ALLOWED_RESUME_EXTENSIONS = new Set(['.pdf', '.doc', '.docx']);
+
+function safeOriginalName(name) {
+  return path.basename(String(name || 'resume'))
+    .replace(/[\r\n"]/g, '')
+    .slice(0, 200) || 'resume';
+}
+
+function removeUploadedFile(file) {
+  if (!file || !file.path) return;
+  fs.unlink(file.path, () => {});
+}
 
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, uploadDir),
-    filename:    (req, file, cb) => {
-      const ext = path.extname(file.originalname);
-      cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+    filename: (req, file, cb) => {
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      cb(null, `${crypto.randomUUID()}${ext}`);
     }
   }),
-  limits: { fileSize: 5 * 1024 * 1024 }  // 5 MB max
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20, parts: 25 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (!ALLOWED_RESUME_EXTENSIONS.has(ext)) {
+      const err = new Error('Only PDF, DOC, or DOCX files are allowed.');
+      err.status = 400;
+      err.code = 'INVALID_FILE_TYPE';
+      return cb(err);
+    }
+    cb(null, true);
+  }
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(uploadDir));
+app.use(express.static(publicDir, { dotfiles: 'deny' }));
 
 // ── Products (static data) ───────────────────────────────────────────────────
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    status: 'ok',
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected'
+  });
+});
+
 app.get('/api/products', (req, res) => res.json({ success: true, count: PRODUCTS.length, data: PRODUCTS }));
 app.get('/api/products/:slug', (req, res) => {
   const prod = PRODUCTS.find(p => p.slug === req.params.slug);
@@ -84,19 +190,31 @@ app.get('/api/projects',   (req, res) => res.json({ success: true, data: PROJECT
 // ── Enquiries ────────────────────────────────────────────────────────────────
 app.post('/api/enquiries', async (req, res) => {
   try {
-    const { name, company, email, phone, city, product, capacity, fuel, message, type = 'quote' } = req.body;
+    const body = req.body || {};
+    const type = ENQUIRY_TYPES.has(body.type) ? body.type : 'quote';
+    const name     = cleanString(body.name, 120);
+    const company  = cleanString(body.company, 160) || 'Not specified';
+    const email    = cleanString(body.email, 254).toLowerCase();
+    const phone    = cleanString(body.phone, 30);
+    const city     = cleanString(body.city, 120) || 'Not specified';
+    const product  = cleanString(body.product, 160) || 'General Enquiry';
+    const capacity = cleanString(body.capacity, 120) || 'Not specified';
+    const fuel     = cleanString(body.fuel, 120) || 'Any gaseous fuel';
+    const message  = cleanString(body.message, 5000);
+
     if (!name || !email || !phone) {
       return res.status(400).json({ success: false, message: 'Name, email and phone are required.' });
     }
+    if (!isEmail(email)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    if (!isPhone(phone)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
+    }
 
     const doc = await Enquiry.create({
-      name, email, phone,
-      company:  company  || 'Not specified',
-      city:     city     || 'Not specified',
-      product:  product  || 'General Enquiry',
-      capacity: capacity || 'Not specified',
-      fuel:     fuel     || 'Any gaseous fuel',
-      type, message: message || '', status: 'new'
+      name, email, phone, company, city, product, capacity, fuel,
+      type, message, status: 'new'
     });
 
     const typeLabel = { contact:'contact enquiry', distributor:'distributor enquiry', international:'international enquiry' }[type] || 'sales request';
@@ -118,7 +236,8 @@ app.post('/api/enquiries', async (req, res) => {
       enquiryId: doc._id, notificationSent
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to record enquiry.', error: err.message });
+    console.error('Enquiry submission failed:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to record enquiry.' });
   }
 });
 
@@ -128,42 +247,58 @@ app.get('/api/jobs', async (req, res) => {
     const jobs = await Job.find({ status: 'open' }).sort({ createdAt: -1 });
     res.json({ success: true, count: jobs.length, data: jobs });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to fetch jobs.', error: err.message });
+    console.error('Failed to fetch jobs:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch jobs.' });
   }
 });
 
 // ── Applications ──────────────────────────────────────────────────────────────
 app.post('/api/applications', upload.single('resume'), async (req, res) => {
   try {
-    const { jobId, jobTitle, fullName, email, phone, experience, currentCompany, coverNote } = req.body;
+    const body           = req.body || {};
+    const jobId          = cleanString(body.jobId, 64) || 'general';
+    const jobTitle       = cleanString(body.jobTitle, 160) || 'General Technical Application';
+    const fullName       = cleanString(body.fullName, 120);
+    const email          = cleanString(body.email, 254).toLowerCase();
+    const phone          = cleanString(body.phone, 30);
+    const experience     = cleanString(body.experience, 120) || 'Not specified';
+    const currentCompany = cleanString(body.currentCompany, 160) || 'Not specified';
+    const coverNote      = cleanString(body.coverNote, 5000);
+
     if (!fullName || !email || !phone) {
+      removeUploadedFile(req.file);
       return res.status(400).json({ success: false, message: 'Full name, email and phone are required.' });
     }
+    if (!isEmail(email)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    if (!isPhone(phone)) {
+      removeUploadedFile(req.file);
+      return res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
+    }
 
+    const originalName = req.file ? safeOriginalName(req.file.originalname) : null;
     const doc = await Application.create({
-      jobId:   jobId   || 'general',
-      jobTitle: jobTitle || 'General Technical Application',
-      name: fullName, email, phone,
-      experience:     experience     || 'Not specified',
-      currentCompany: currentCompany || 'Not specified',
-      coverNote: coverNote || '',
-      resumeFilename:     req.file ? req.file.filename     : null,
-      resumeOriginalName: req.file ? req.file.originalname : null,
+      jobId, jobTitle,
+      name: fullName, email, phone, experience, currentCompany, coverNote,
+      resumeFilename: req.file ? req.file.filename : null,
+      resumeOriginalName: originalName,
       status: 'applied'
     });
 
     const notificationSent = await notifySales({
       id: doc._id.toString(),
-      subject: `New job application: ${doc.jobTitle} [${doc._id}]`,
+      subject: `New job application: ${jobTitle} [${doc._id}]`,
       replyTo: email,
       text: [
-        `Ref: ${doc._id}`, `Position: ${doc.jobTitle}`,
+        `Ref: ${doc._id}`, `Position: ${jobTitle}`,
         `Name: ${fullName}`, `Email: ${email}`, `Phone: ${phone}`,
         `Experience: ${experience}`, `Current company: ${currentCompany}`,
         '', 'Cover note:', coverNote || '(none)',
-        `Resume: ${req.file ? req.file.originalname : 'Not attached'}`
+        `Resume: ${originalName || 'Not attached'}`
       ].join('\n'),
-      attachments: req.file ? [{ filename: req.file.originalname, path: req.file.path }] : []
+      attachments: req.file ? [{ filename: originalName || 'resume', path: req.file.path }] : []
     });
 
     res.status(201).json({
@@ -172,13 +307,39 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
       applicationId: doc._id, notificationSent
     });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Failed to submit application.', error: err.message });
+    removeUploadedFile(req.file);
+    console.error('Application submission failed:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to submit application.' });
   }
 });
 
-// ── 404 & SPA fallback ────────────────────────────────────────────────────────
+// ── 404, SPA fallback, and error handling ────────────────────────────────────
 app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'API endpoint not found.' }));
-app.use((req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/{*path}', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
+
+app.use((err, req, res, next) => {
+  removeUploadedFile(req.file);
+  if (res.headersSent) return next(err);
+
+  if (err && err.code === 'INVALID_FILE_TYPE') {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+  if (err instanceof multer.MulterError) {
+    const message = err.code === 'LIMIT_FILE_SIZE'
+      ? 'Resume upload must be 5 MB or smaller.'
+      : 'Invalid resume upload.';
+    return res.status(400).json({ success: false, message });
+  }
+  if (err && (err.type === 'entity.parse.failed' || err.status === 400)) {
+    return res.status(400).json({ success: false, message: 'Invalid request body.' });
+  }
+  if (err && (err.name === 'ValidationError' || err.name === 'CastError')) {
+    return res.status(400).json({ success: false, message: 'Invalid request data.' });
+  }
+
+  console.error('Unhandled request error:', err && err.message ? err.message : err);
+  res.status(500).json({ success: false, message: 'Request failed.' });
+});
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 (async () => {

@@ -62,6 +62,12 @@
 
   const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+
   const STUDIO_360_STATE = {
     unit: 'generator',
     spinning: !REDUCED_MOTION
@@ -2182,20 +2188,31 @@
           return;
         }
 
-        jobsList.innerHTML = res.data.map((job, index) => `
+        jobsList.innerHTML = res.data.map((job, index) => {
+          const jobId = String(job._id || job.id || '');
+          const jobTitle = String(job.title || 'Open Position');
+          return `
           <div class="motion-card p-5 rounded-xl bg-white/5 border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4" style="--motion-delay:${index * 70}ms">
             <div>
-              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${job.department || ''} ${job.department && job.location ? '·' : ''} ${job.location || ''}</span>
-              <h4 class="text-lg font-bold text-pearl mt-1">${job.title}</h4>
-              ${job.salary ? `<div class="text-xs font-mono text-gold mt-1">&#8377; ${job.salary}</div>` : ''}
-              <p class="text-xs text-muted mt-1 max-w-2xl">${job.description || ''}</p>
-              <div class="text-xs font-mono text-gold mt-2">Required: ${job.requirements || ''}</div>
+              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${escapeHtml(job.department || '')} ${job.department && job.location ? '·' : ''} ${escapeHtml(job.location || '')}</span>
+              <h4 class="text-lg font-bold text-pearl mt-1">${escapeHtml(jobTitle)}</h4>
+              ${job.salary ? `<div class="text-xs font-mono text-gold mt-1">&#8377; ${escapeHtml(job.salary)}</div>` : ''}
+              <p class="text-xs text-muted mt-1 max-w-2xl">${escapeHtml(job.description || '')}</p>
+              <div class="text-xs font-mono text-gold mt-2">Required: ${escapeHtml(job.requirements || '')}</div>
             </div>
-            <button onclick="window.ChromaApp.openJobModal('${job._id || job.id}', '${job.title}')" class="btn-luxury !px-4 !py-2 text-xs shrink-0">
+            <button type="button" class="btn-luxury !px-4 !py-2 text-xs shrink-0 job-apply"
+              data-job-id="${escapeHtml(jobId)}" data-job-title="${escapeHtml(jobTitle)}">
               Apply Now
             </button>
           </div>
-        `).join('');
+        `;
+        }).join('');
+
+        jobsList.querySelectorAll('.job-apply').forEach(button => {
+          button.addEventListener('click', () => {
+            window.ChromaApp.openJobModal(button.dataset.jobId, button.dataset.jobTitle);
+          });
+        });
 
         setupScrollReveals();
         if (window.lucide) window.lucide.createIcons();

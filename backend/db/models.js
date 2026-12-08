@@ -7,53 +7,53 @@ const { Schema } = mongoose;
 
 // ── Enquiry ──────────────────────────────────────────────────────────────────
 const enquirySchema = new Schema({
-  name:        { type: String, required: true },
-  company:     { type: String, default: 'Not specified' },
-  email:       { type: String, required: true },
-  phone:       { type: String, required: true },
-  city:        { type: String, default: 'Not specified' },
-  product:     { type: String, default: 'General Enquiry' },
-  capacity:    { type: String, default: 'Not specified' },
-  fuel:        { type: String, default: 'Any gaseous fuel' },
+  name:        { type: String, required: true, trim: true, maxlength: 120 },
+  company:     { type: String, default: 'Not specified', trim: true, maxlength: 160 },
+  email:       { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+  phone:       { type: String, required: true, trim: true, maxlength: 30 },
+  city:        { type: String, default: 'Not specified', trim: true, maxlength: 120 },
+  product:     { type: String, default: 'General Enquiry', trim: true, maxlength: 160 },
+  capacity:    { type: String, default: 'Not specified', trim: true, maxlength: 120 },
+  fuel:        { type: String, default: 'Any gaseous fuel', trim: true, maxlength: 120 },
   type:        { type: String, enum: ['quote','contact','distributor','international'], default: 'quote' },
-  message:     { type: String, default: '' },
+  message:     { type: String, default: '', maxlength: 5000 },
   status:      { type: String, enum: ['new','quoted','closed'], default: 'new' },
-  adminNotes:  { type: String, default: '' },
+  adminNotes:  { type: String, default: '', maxlength: 5000 },
   updatedAt:   { type: Date },
 }, { timestamps: { createdAt: 'createdAt', updatedAt: false } });
 
 // ── Application ───────────────────────────────────────────────────────────────
 const applicationSchema = new Schema({
-  jobId:              { type: String, default: 'general' },
-  jobTitle:           { type: String, default: 'General Technical Application' },
-  name:               { type: String, required: true },
-  email:              { type: String, required: true },
-  phone:              { type: String, required: true },
-  experience:         { type: String, default: 'Not specified' },
-  currentCompany:     { type: String, default: 'Not specified' },
-  coverNote:          { type: String, default: '' },
-  resumeFilename:     { type: String, default: null },
-  resumeOriginalName: { type: String, default: null },
+  jobId:              { type: String, default: 'general', trim: true, maxlength: 64 },
+  jobTitle:           { type: String, default: 'General Technical Application', trim: true, maxlength: 160 },
+  name:               { type: String, required: true, trim: true, maxlength: 120 },
+  email:              { type: String, required: true, trim: true, lowercase: true, maxlength: 254 },
+  phone:              { type: String, required: true, trim: true, maxlength: 30 },
+  experience:         { type: String, default: 'Not specified', trim: true, maxlength: 120 },
+  currentCompany:     { type: String, default: 'Not specified', trim: true, maxlength: 160 },
+  coverNote:          { type: String, default: '', maxlength: 5000 },
+  resumeFilename:     { type: String, default: null, maxlength: 255 },
+  resumeOriginalName: { type: String, default: null, maxlength: 255 },
   status:             { type: String, enum: ['applied','reviewed','rejected'], default: 'applied' },
   updatedAt:          { type: Date },
 }, { timestamps: { createdAt: 'createdAt', updatedAt: false } });
 
 // ── Job ───────────────────────────────────────────────────────────────────────
 const jobSchema = new Schema({
-  title:        { type: String, required: true },
-  department:   { type: String, default: '' },
-  location:     { type: String, default: '' },
-  requirements: { type: String, default: '' },
-  salary:       { type: String, default: '' },
+  title:        { type: String, required: true, trim: true, maxlength: 160 },
+  department:   { type: String, default: '', trim: true, maxlength: 80 },
+  location:     { type: String, default: '', trim: true, maxlength: 120 },
+  requirements: { type: String, default: '', maxlength: 5000 },
+  salary:       { type: String, default: '', trim: true, maxlength: 80 },
   status:       { type: String, enum: ['open','closed'], default: 'open' },
   updatedAt:    { type: Date },
 }, { timestamps: { createdAt: 'createdAt', updatedAt: false } });
 
 // ── Admin ─────────────────────────────────────────────────────────────────────
 const adminSchema = new Schema({
-  email:         { type: String, required: true, unique: true },
-  password:      { type: String, required: true },
-  name:          { type: String, default: 'Admin' },
+  email:         { type: String, required: true, unique: true, trim: true, lowercase: true, maxlength: 254 },
+  password:      { type: String, required: true, maxlength: 512, select: false },
+  name:          { type: String, default: 'Admin', trim: true, maxlength: 120 },
   role:          { type: String, default: 'superadmin' },
   sessionTokens: { type: [String], default: [] },
 });

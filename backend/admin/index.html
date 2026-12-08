@@ -183,10 +183,10 @@
         <h2 style="margin-bottom:20px">Settings</h2>
         <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;max-width:400px">
           <h3 style="font-size:1rem;margin-bottom:4px">Change Password</h3>
-          <p style="color:var(--muted);font-size:.82rem;margin-bottom:20px">You will be signed out after changing.</p>
-          <div class="field"><label>Current Password</label><input class="fi" type="password" id="cur-pass" /></div>
-          <div class="field"><label>New Password</label><input class="fi" type="password" id="new-pass" /></div>
-          <div class="field"><label>Confirm New Password</label><input class="fi" type="password" id="confirm-pass" /></div>
+          <p style="color:var(--muted);font-size:.82rem;margin-bottom:20px">Minimum 12 characters. You will be signed out after changing.</p>
+          <div class="field"><label>Current Password</label><input class="fi" type="password" id="cur-pass" autocomplete="current-password" /></div>
+          <div class="field"><label>New Password</label><input class="fi" type="password" id="new-pass" minlength="12" maxlength="256" autocomplete="new-password" /></div>
+          <div class="field"><label>Confirm New Password</label><input class="fi" type="password" id="confirm-pass" minlength="12" maxlength="256" autocomplete="new-password" /></div>
           <button class="btn btn-green btn-full" onclick="changePassword()">Update Password</button>
         </div>
       </div>
@@ -233,14 +233,24 @@
 <script>
 'use strict';
 const API = '';
-let TOKEN = localStorage.getItem('ca_admin_token') || '';
+localStorage.removeItem('ca_admin_token');
+let TOKEN = sessionStorage.getItem('ca_admin_token') || '';
 let enqFilter = 'all';
 let allEnq = [], allApps = [], allJobs = [];
 
-// ── id helper: MongoDB returns _id ─────────────────────────────────────────
-function id(doc) { return doc._id || doc.id || ''; }
+// ── id helper: only accept MongoDB ObjectIds ───────────────────────────────
+function id(doc) {
+  const value = String(doc._id || doc.id || '');
+  return /^[a-f0-9]{24}$/i.test(value) ? value : '';
+}
 
 // ── Utilities ──────────────────────────────────────────────────────────────
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
 function toast(msg, type = 'ok') {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -248,7 +258,13 @@ function toast(msg, type = 'ok') {
   setTimeout(() => { t.className = ''; }, 3000);
 }
 
-async function api(method, url, body) {
+function clearSession() {
+  TOKEN = '';
+  sessionStorage.removeItem('ca_admin_token');
+  localStorage.removeItem('ca_admin_token');
+}
+
+async function api(method, url, body, { redirectOnAuthError = true } = {}) {
   try {
     const opts = {
       method,
@@ -256,7 +272,11 @@ async function api(method, url, body) {
     };
     if (body !== undefined) opts.body = JSON.stringify(body);
     const r = await fetch(API + url, opts);
-    if (!r.ok && r.status === 401) { doLogout(); return {}; }
+    if ((r.status === 401 || r.status === 403) && redirectOnAuthError) {
+      clearSession();
+      location.reload();
+      return {};
+    }
     return await r.json();
   } catch (err) {
     toast('Network error: ' + err.message, 'err');
@@ -270,7 +290,7 @@ function badge(status) {
     applied: 'badge-applied', reviewed: 'badge-reviewed', rejected: 'badge-rejected',
     open: 'badge-open'
   };
-  return `<span class="badge ${map[status] || 'badge-closed'}">${status}</span>`;
+  return `<span class="badge ${map[status] || 'badge-closed'}">${esc(status)}</span>`;
 }
 
 function fmt(dateStr) {
@@ -280,12 +300,12 @@ function fmt(dateStr) {
 
 // ── Auth ───────────────────────────────────────────────────────────────────
 async function doLogin() {
-  const pass = document.getElementById('login-pass').value.trim();
+  const pass = document.getElementById('login-pass').value;
   if (!pass) return;
-  const data = await api('POST', '/api/auth/login', { password: pass });
+  const data = await api('POST', '/api/auth/login', { password: pass }, { redirectOnAuthError: false });
   if (data.success) {
     TOKEN = data.token;
-    localStorage.setItem('ca_admin_token', TOKEN);
+    sessionStorage.setItem('ca_admin_token', TOKEN);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app-shell').style.display = 'block';
     document.getElementById('topbar-user').textContent = data.name || 'Admin';
@@ -302,9 +322,17 @@ document.getElementById('login-pass').addEventListener('keydown', e => {
 });
 
 async function doLogout() {
-  await api('POST', '/api/auth/logout');
-  TOKEN = '';
-  localStorage.removeItem('ca_admin_token');
+  try {
+    if (TOKEN) {
+      await fetch(API + '/api/auth/logout', {
+        method: 'POST',
+        headers: { 'x-admin-token': TOKEN }
+      });
+    }
+  } catch (_) {
+    // Clear the local session even if the server is unreachable.
+  }
+  clearSession();
   location.reload();
 }
 
@@ -317,8 +345,7 @@ async function checkAuth() {
     document.getElementById('topbar-user').textContent = data.user.name || 'Admin';
     loadAll();
   } else {
-    TOKEN = '';
-    localStorage.removeItem('ca_admin_token');
+    clearSession();
   }
 }
 
@@ -382,9 +409,9 @@ function renderEnq() {
       ${list.map(e => {
         const eid = id(e);
         return `<tr>
-          <td>${e.name || '—'}<br><span style="color:var(--muted);font-size:.75rem">${e.email || ''}</span></td>
-          <td>${e.company || '—'}</td>
-          <td style="font-size:.8rem">${e.product || '—'}</td>
+          <td>${esc(e.name || '—')}<br><span style="color:var(--muted);font-size:.75rem">${esc(e.email || '')}</span></td>
+          <td>${esc(e.company || '—')}</td>
+          <td style="font-size:.8rem">${esc(e.product || '—')}</td>
           <td>${badge(e.status)}</td>
           <td style="font-size:.75rem;color:var(--muted)">${fmt(e.createdAt)}</td>
           <td>
@@ -411,11 +438,11 @@ function viewEnq(eid) {
       ['Company', e.company || '—'], ['City', e.city || '—'],
       ['Product', e.product || '—'], ['Capacity', e.capacity || '—'],
       ['Fuel', e.fuel || '—'], ['Type', e.type || '—'], ['Status', e.status]
-    ].map(([k, v]) => `<div class="detail-row"><strong>${k}</strong><span>${v}</span></div>`).join('')}
-    <div class="detail-row"><strong>Message</strong><span style="white-space:pre-wrap">${e.message || '—'}</span></div>
+    ].map(([k, v]) => `<div class="detail-row"><strong>${esc(k)}</strong><span>${esc(v ?? '—')}</span></div>`).join('')}
+    <div class="detail-row"><strong>Message</strong><span style="white-space:pre-wrap">${esc(e.message || '—')}</span></div>
     <div style="margin-top:12px">
       <label style="font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:6px">Admin Notes</label>
-      <textarea class="fi" id="enq-notes" rows="3">${e.adminNotes || ''}</textarea>
+      <textarea class="fi" id="enq-notes" rows="3">${esc(e.adminNotes || '')}</textarea>
     </div>
     <div style="display:flex;gap:8px;margin-top:14px;align-items:center">
       <select class="fi" id="enq-status-sel" style="max-width:160px">
@@ -458,7 +485,7 @@ async function deleteEnq(eid) {
   await api('DELETE', '/api/admin/enquiries/' + eid);
   await loadEnquiries();
   await loadStats();
-  toast('Enquiry deleted', 'err');
+  toast('Enquiry deleted');
 }
 
 // ── Applications ───────────────────────────────────────────────────────────
@@ -481,16 +508,16 @@ async function loadApplications() {
       ${allApps.map(a => {
         const aid = id(a);
         return `<tr>
-          <td>${a.name || '—'}<br><span style="color:var(--muted);font-size:.75rem">${a.email || ''}</span></td>
-          <td style="font-size:.82rem">${a.jobTitle || 'General'}</td>
-          <td style="font-size:.82rem">${a.phone || '—'}</td>
+          <td>${esc(a.name || '—')}<br><span style="color:var(--muted);font-size:.75rem">${esc(a.email || '')}</span></td>
+          <td style="font-size:.82rem">${esc(a.jobTitle || 'General')}</td>
+          <td style="font-size:.82rem">${esc(a.phone || '—')}</td>
           <td>${badge(a.status)}</td>
           <td style="font-size:.75rem;color:var(--muted)">${fmt(a.createdAt)}</td>
           <td>
             <div class="actions">
               <button class="action-btn" onclick="viewApp('${aid}')">View</button>
               ${a.resumeFilename
-                ? `<a class="action-btn" href="/api/admin/applications/${aid}/resume?token=${TOKEN}" target="_blank">Resume</a>`
+                ? `<button class="action-btn" onclick="downloadResume('${aid}')">Resume</button>`
                 : ''}
               <button class="action-btn" onclick="updateAppStatus('${aid}','reviewed')">Review</button>
               <button class="action-btn danger" onclick="updateAppStatus('${aid}','rejected')">Reject</button>
@@ -511,11 +538,11 @@ function viewApp(aid) {
       ['Name', a.name], ['Email', a.email], ['Phone', a.phone || '—'],
       ['Position', a.jobTitle || 'General'], ['Experience', a.experience || '—'],
       ['Current Company', a.currentCompany || '—'], ['Status', a.status]
-    ].map(([k, v]) => `<div class="detail-row"><strong>${k}</strong><span>${v}</span></div>`).join('')}
-    <div class="detail-row"><strong>Cover Note</strong><span style="white-space:pre-wrap">${a.coverNote || '—'}</span></div>
+    ].map(([k, v]) => `<div class="detail-row"><strong>${esc(k)}</strong><span>${esc(v ?? '—')}</span></div>`).join('')}
+    <div class="detail-row"><strong>Cover Note</strong><span style="white-space:pre-wrap">${esc(a.coverNote || '—')}</span></div>
     ${a.resumeFilename
       ? `<div style="margin-top:12px">
-           <a class="btn btn-ghost" href="/api/admin/applications/${aid}/resume?token=${TOKEN}" target="_blank" style="font-size:.82rem">⬇ Download Resume</a>
+           <button type="button" class="btn btn-ghost" onclick="downloadResume('${aid}')" style="font-size:.82rem">⬇ Download Resume</button>
          </div>`
       : ''}
     <div style="display:flex;gap:8px;margin-top:16px;align-items:center">
@@ -551,6 +578,46 @@ async function updateAppStatus(aid, status) {
   }
 }
 
+async function downloadResume(aid) {
+  if (!TOKEN || !/^[a-f0-9]{24}$/i.test(aid)) return;
+  try {
+    const r = await fetch(API + '/api/admin/applications/' + encodeURIComponent(aid) + '/resume', {
+      headers: { 'x-admin-token': TOKEN }
+    });
+    if (r.status === 401 || r.status === 403) {
+      clearSession();
+      location.reload();
+      return;
+    }
+    if (!r.ok) {
+      toast('Resume download failed', 'err');
+      return;
+    }
+
+    const blob = await r.blob();
+    const disposition = r.headers.get('Content-Disposition') || '';
+    let filename = 'resume';
+    const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const plain = /filename="?([^";]+)"?/i.exec(disposition);
+    if (utf8) {
+      try { filename = decodeURIComponent(utf8[1]); } catch (_) {}
+    } else if (plain) {
+      filename = plain[1];
+    }
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (_) {
+    toast('Resume download failed', 'err');
+  }
+}
+
 // ── Jobs ───────────────────────────────────────────────────────────────────
 async function loadJobs() {
   const data = await api('GET', '/api/admin/jobs');
@@ -571,9 +638,9 @@ async function loadJobs() {
       ${allJobs.map(j => {
         const jid = id(j);
         return `<tr>
-          <td>${j.title || '—'}</td>
-          <td style="font-size:.82rem">${j.department || '—'}</td>
-          <td style="font-size:.82rem">${j.location || '—'}</td>
+          <td>${esc(j.title || '—')}</td>
+          <td style="font-size:.82rem">${esc(j.department || '—')}</td>
+          <td style="font-size:.82rem">${esc(j.location || '—')}</td>
           <td>${badge(j.status === 'open' ? 'open' : 'closed')}</td>
           <td style="font-size:.75rem;color:var(--muted)">${fmt(j.createdAt)}</td>
           <td>
@@ -629,7 +696,7 @@ async function saveJob() {
     data = await api('POST', '/api/admin/jobs', body);
   }
 
-  if (data && (data._id || data.success !== false)) {
+  if (data && (data._id || data.success === true)) {
     closeJobModal();
     await loadJobs();
     await loadStats();
@@ -645,7 +712,7 @@ async function deleteJob(jid) {
   if (data.success) {
     await loadJobs();
     await loadStats();
-    toast('Job deleted', 'err');
+    toast('Job deleted');
   } else {
     toast(data.message || 'Delete failed', 'err');
   }
@@ -658,6 +725,7 @@ async function changePassword() {
   const cfm = document.getElementById('confirm-pass').value;
   if (!cur || !nw) { toast('All fields required', 'err'); return; }
   if (nw !== cfm)  { toast('Passwords do not match', 'err'); return; }
+  if (nw.length < 12) { toast('New password must be at least 12 characters', 'err'); return; }
   const data = await api('POST', '/api/admin/change-password', { currentPassword: cur, newPassword: nw });
   if (data.success) {
     toast('Password changed. Signing out…');

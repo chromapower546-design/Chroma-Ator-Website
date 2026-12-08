@@ -1,5 +1,7 @@
 .env
 node_modules/
 uploads/
+data/*
+!data/db.example.json
 Thumbs.db
 .DS_Store
