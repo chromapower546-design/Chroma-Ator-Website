@@ -2,7 +2,7 @@
  * Shared input validation and normalisation helpers.
  */
 
-const ENQUIRY_TYPES = new Set(['quote', 'contact', 'distributor', 'international']);
+const ENQUIRY_TYPES = new Set(['quote', 'contact', 'distributor', 'international', 'service']);
 const ENQUIRY_STATUSES = new Set(['new', 'quoted', 'closed']);
 const APPLICATION_STATUSES = new Set(['applied', 'reviewed', 'rejected']);
 const JOB_STATUSES = new Set(['open', 'closed']);

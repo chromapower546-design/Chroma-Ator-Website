@@ -141,9 +141,12 @@ cp .env.example .env
 | `SMTP_HOST` | Optional | — | SMTP server hostname. |
 | `SMTP_PORT` | Optional | `587` | SMTP port; `587` for STARTTLS, `465` for implicit TLS. |
 | `SMTP_SECURE` | Optional | Auto | Set to `true` for implicit TLS. Port `465` enables it automatically when omitted. |
-| `SMTP_USER` / `SMTP_PASS` | Optional | — | SMTP credentials. Omit both for an unauthenticated relay. |
-| `SMTP_FROM` | Optional | `SMTP_USER` or `sales@chroma-ator.com` | Sender address accepted by the SMTP provider. |
-| `NOTIFY_EMAIL` | No | `sales@chroma-ator.com` | Recipient for quote, contact, and application notifications. |
+| `SMTP_USER` / `SMTP_PASS` | Optional | — | SMTP credentials. Usually the `contact@chroma-ator.com` mailbox. |
+| `SMTP_FROM` | No | `contact@chroma-ator.com` | Sender address for every outgoing email. The SMTP provider must authorise it. |
+| `SALES_EMAIL` | No | `sales@chroma-ator.com` | Recipient for quote, product, contact, and distributor enquiries. |
+| `INTERNATIONAL_EMAIL` | No | `parushi@chroma-ator.com` | Recipient for international enquiries. |
+| `SERVICE_EMAIL` | No | `services@chroma-ator.com` | Recipient for service and technical support requests. |
+| `APPLICATION_EMAIL` | No | `SALES_EMAIL` | Recipient for job applications. |
 
 > **Never commit `.env`.** It is already listed in `.gitignore`. Restart both servers after changing environment values.
 
@@ -205,15 +208,15 @@ Both applications must use the same `MONGODB_URI` to share enquiries, applicatio
 | `GET` | `/api/products/:slug` | Fetch one product by slug. |
 | `GET` | `/api/industries` | List all industries. |
 | `GET` | `/api/projects` | List all project case studies. |
-| `POST` | `/api/enquiries` | Create a quote, contact, distributor, or international enquiry. |
+| `POST` | `/api/enquiries` | Create a quote, contact, distributor, international, or service enquiry. |
 | `GET` | `/api/jobs` | List open job openings. |
 | `POST` | `/api/applications` | Submit a job application with an optional resume. |
 
-`POST /api/enquiries` accepts JSON. `name`, `email`, and `phone` are required; `type` defaults to `quote` and may be `quote`, `contact`, `distributor`, or `international`.
+`POST /api/enquiries` accepts JSON. `name`, `email`, and `phone` are required; `type` defaults to `quote` and may be `quote`, `contact`, `distributor`, `international`, or `service`.
 
 `POST /api/applications` accepts `multipart/form-data` with `fullName`, `email`, `phone`, optional `jobId`, `jobTitle`, `experience`, `currentCompany`, `coverNote`, and a `resume` file. Resume uploads must be PDF, DOC, or DOCX and are limited to **5 MB**.
 
-Successful submissions return a reference ID and a `notificationSent` flag. When SMTP is unavailable or misconfigured, the record is still saved and the UI asks the visitor to contact sales directly.
+Successful submissions return a reference ID, a `notificationSent` flag, and the routed `contactEmail`. When SMTP is unavailable or misconfigured, the record is still saved and the UI asks the visitor to contact the relevant team.
 
 ### Admin API
 
@@ -305,18 +308,51 @@ Keep `uploads/` backed up and private, and restrict MongoDB network access to th
 
 ## SMTP Notifications
 
-Quote requests, contact messages, and job applications are saved in the admin portal and trigger an email notification to `NOTIFY_EMAIL` (default: `sales@chroma-ator.com`). Job application emails include the uploaded resume when one is provided.
+Every outgoing email uses one sender: `SMTP_FROM`, which defaults to `contact@chroma-ator.com`. Recipients are selected by request type:
 
-Notifications are best-effort. If SMTP delivery fails, the submission remains available in the admin portal, the API returns `notificationSent: false`, the website tells the visitor to contact sales directly, and the server logs the failure.
+| Request | Recipient variable | Default |
+| --- | --- | --- |
+| Quote, product, general contact, distributor | `SALES_EMAIL` | `sales@chroma-ator.com` |
+| International enquiry | `INTERNATIONAL_EMAIL` | `parushi@chroma-ator.com` |
+| Service and technical support | `SERVICE_EMAIL` | `services@chroma-ator.com` |
+| Job application | `APPLICATION_EMAIL` | `SALES_EMAIL` |
 
-Common SMTP settings:
+Nothing is hardcoded; changing an environment variable changes the destination.
 
-- Port `587` with STARTTLS: `SMTP_PORT=587`, `SMTP_SECURE=false`.
-- Port `465` with implicit TLS: `SMTP_PORT=465`, `SMTP_SECURE=true`.
-- If your provider requires authentication, set both `SMTP_USER` and `SMTP_PASS`.
-- Use an app-specific password where your email provider requires one.
+### Configure SMTP
 
-Restart the servers after changing `.env`.
+1. Create the sending mailbox `contact@chroma-ator.com` at your email provider and enable SMTP access for it.
+2. Collect the SMTP host, port, username, and password (or app password) from the provider.
+3. Set the following in `.env`:
+
+```env
+SMTP_HOST=smtp.your-provider.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=contact@chroma-ator.com
+SMTP_PASS=your-app-password
+SMTP_FROM=contact@chroma-ator.com
+
+SALES_EMAIL=sales@chroma-ator.com
+INTERNATIONAL_EMAIL=parushi@chroma-ator.com
+SERVICE_EMAIL=services@chroma-ator.com
+APPLICATION_EMAIL=sales@chroma-ator.com
+```
+
+4. Publish SPF, DKIM, and DMARC records for `chroma-ator.com`. Use the values your provider gives you. A typical SPF record is `v=spf1 include:_spf.google.com ~all`, but keep only one SPF record per domain and merge providers into it. DKIM is usually a provider-generated TXT or CNAME record. A starter DMARC record is `v=DMARC1; p=none; rua=mailto:contact@chroma-ator.com`.
+5. Restart the public server so it reloads `.env`.
+6. Submit one request of each type and confirm the destination inbox and the server log.
+
+Common provider settings:
+
+- **Google Workspace:** `smtp.gmail.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`. Requires 2-Step Verification and an app password. Google Workspace SMTP relay uses `smtp-relay.gmail.com`.
+- **Microsoft 365:** `smtp.office365.com`, port `587`, `SMTP_SECURE=false`. SMTP AUTH may need to be enabled for the mailbox or an app password created.
+- **cPanel / hosting mail:** usually `mail.chroma-ator.com`, port `465` with `SMTP_SECURE=true` or port `587` with `SMTP_SECURE=false`.
+- **Transactional relay (SendGrid, Mailgun, Amazon SES, Postmark):** verify `chroma-ator.com` in the provider, then use its SMTP host, port, and credentials. This is the most reliable option for a website contact form.
+
+Most providers require `SMTP_USER` to match `SMTP_FROM`, or require the domain to be verified before you can send as `contact@chroma-ator.com`. If the provider rejects the sender, the submission is still saved in the admin portal and `notificationSent` is `false`.
+
+Notifications are best-effort. If SMTP delivery fails, the submission remains available in the admin portal, the API returns `notificationSent: false`, the website tells the visitor to contact the routed team, and the server logs the failure.
 
 ## Deployment Notes
 

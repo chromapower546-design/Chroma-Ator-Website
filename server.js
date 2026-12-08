@@ -23,11 +23,43 @@ const {
 
 const app           = express();
 const PORT          = Number(process.env.PORT || 5000);
-const SALES_EMAIL   = process.env.NOTIFY_EMAIL || 'sales@chroma-ator.com';
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const publicDir     = path.join(__dirname, 'public');
 const uploadDir     = path.join(__dirname, 'uploads');
 let mailTransporter;
+
+// Resolve configurable addresses while ignoring invalid values.
+function configuredEmail(...names) {
+  for (const name of names) {
+    const value = (process.env[name] || '').trim();
+    if (!value) continue;
+    if (isEmail(value)) return value.toLowerCase();
+    console.warn(`  ⚠ ${name} is not a valid email address and was ignored.`);
+  }
+  return '';
+}
+
+function mailRecipient(names, fallback) {
+  return configuredEmail(...names) || fallback;
+}
+
+const MAIL_FROM            = mailRecipient(['SMTP_FROM'], 'contact@chroma-ator.com');
+const SALES_EMAIL          = mailRecipient(['SALES_EMAIL', 'NOTIFY_EMAIL'], 'sales@chroma-ator.com');
+const INTERNATIONAL_EMAIL  = mailRecipient(['INTERNATIONAL_EMAIL'], 'parushi@chroma-ator.com');
+const SERVICE_EMAIL        = mailRecipient(['SERVICE_EMAIL'], 'services@chroma-ator.com');
+const APPLICATION_EMAIL    = mailRecipient(['APPLICATION_EMAIL'], SALES_EMAIL);
+
+const ENQUIRY_RECIPIENTS = Object.freeze({
+  quote: SALES_EMAIL,
+  contact: SALES_EMAIL,
+  distributor: SALES_EMAIL,
+  international: INTERNATIONAL_EMAIL,
+  service: SERVICE_EMAIL,
+});
+
+function enquiryRecipient(type) {
+  return ENQUIRY_RECIPIENTS[type] || SALES_EMAIL;
+}
 
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
   console.error('  ✗ PORT must be a valid port number.');
@@ -110,12 +142,12 @@ function getMailTransporter() {
   return mailTransporter;
 }
 
-async function notifySales({ id, subject, replyTo, text, attachments = [] }) {
+async function sendNotification({ id, to, subject, replyTo, text, attachments = [] }) {
   try {
     const transporter = getMailTransporter();
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || process.env.SMTP_USER || SALES_EMAIL,
-      to: SALES_EMAIL,
+      from: MAIL_FROM,
+      to: to || SALES_EMAIL,
       replyTo,
       subject: oneLine(subject, 200),
       text,
@@ -217,9 +249,11 @@ app.post('/api/enquiries', async (req, res) => {
       type, message, status: 'new'
     });
 
-    const typeLabel = { contact:'contact enquiry', distributor:'distributor enquiry', international:'international enquiry' }[type] || 'sales request';
-    const notificationSent = await notifySales({
+    const typeLabel = { contact:'contact enquiry', distributor:'distributor enquiry', international:'international enquiry', service:'service request' }[type] || 'sales request';
+    const recipient = enquiryRecipient(type);
+    const notificationSent = await sendNotification({
       id: doc._id.toString(),
+      to: recipient,
       subject: `New ${typeLabel} [${doc._id}]`,
       replyTo: email,
       text: [
@@ -233,7 +267,7 @@ app.post('/api/enquiries', async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Your enquiry has been received. Our team will contact you shortly.',
-      enquiryId: doc._id, notificationSent
+      enquiryId: doc._id, notificationSent, contactEmail: recipient
     });
   } catch (err) {
     console.error('Enquiry submission failed:', err.message);
@@ -287,8 +321,9 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
       status: 'applied'
     });
 
-    const notificationSent = await notifySales({
+    const notificationSent = await sendNotification({
       id: doc._id.toString(),
+      to: APPLICATION_EMAIL,
       subject: `New job application: ${jobTitle} [${doc._id}]`,
       replyTo: email,
       text: [
@@ -304,7 +339,7 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Application submitted successfully.',
-      applicationId: doc._id, notificationSent
+      applicationId: doc._id, notificationSent, contactEmail: APPLICATION_EMAIL
     });
   } catch (err) {
     removeUploadedFile(req.file);
@@ -350,5 +385,7 @@ app.use((err, req, res, next) => {
     console.log(`  ║  http://localhost:${PORT}                       ║`);
     console.log('  ║  Admin panel: npm run start:admin (port 5001)║');
     console.log('  ╚══════════════════════════════════════════════╝\n');
+    console.log(`  Mail from: ${MAIL_FROM}`);
+    console.log(`  Routing: sales=${SALES_EMAIL} | international=${INTERNATIONAL_EMAIL} | service=${SERVICE_EMAIL} | applications=${APPLICATION_EMAIL}\n`);
   });
 })();

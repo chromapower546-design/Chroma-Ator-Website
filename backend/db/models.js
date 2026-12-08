@@ -15,7 +15,7 @@ const enquirySchema = new Schema({
   product:     { type: String, default: 'General Enquiry', trim: true, maxlength: 160 },
   capacity:    { type: String, default: 'Not specified', trim: true, maxlength: 120 },
   fuel:        { type: String, default: 'Any gaseous fuel', trim: true, maxlength: 120 },
-  type:        { type: String, enum: ['quote','contact','distributor','international'], default: 'quote' },
+  type:        { type: String, enum: ['quote','contact','distributor','international','service'], default: 'quote' },
   message:     { type: String, default: '', maxlength: 5000 },
   status:      { type: String, enum: ['new','quoted','closed'], default: 'new' },
   adminNotes:  { type: String, default: '', maxlength: 5000 },

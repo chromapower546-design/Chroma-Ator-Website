@@ -2258,7 +2258,7 @@
             <div class="glass-panel p-6">
               <h3 class="text-lg font-bold text-pearl mb-3">Water Meter O&amp;M</h3>
               <p class="text-xs text-muted mb-4">Seven-year O&amp;M from the date of installation for both AMR and non-AMR meters in Delhi, including testing of new meters, handheld readings and data for bill generation.</p>
-              <button onclick="window.ChromaApp.openQuoteModal('Water Meter O&M')" class="btn-luxury-outline text-xs">
+              <button onclick="window.ChromaApp.openQuoteModal('Water Meter O&M', '', 'service')" class="btn-luxury-outline text-xs">
                 Inquire About Water Meter O&amp;M
               </button>
             </div>
@@ -2266,7 +2266,7 @@
             <div class="glass-panel p-6">
               <h3 class="text-lg font-bold text-pearl mb-3">Annual Maintenance Contracts</h3>
               <p class="text-xs text-muted mb-4">Comprehensive and non-comprehensive AMC agreements for generator sets and gas equipment.</p>
-              <button onclick="window.ChromaApp.openQuoteModal('Annual Maintenance Contract (AMC)')" class="btn-luxury-outline text-xs">
+              <button onclick="window.ChromaApp.openQuoteModal('Annual Maintenance Contract (AMC)', '', 'service')" class="btn-luxury-outline text-xs">
                 Inquire About AMC Plans
               </button>
             </div>
@@ -2274,7 +2274,7 @@
             <div class="glass-panel p-6">
               <h3 class="text-lg font-bold text-pearl mb-3">Installation &amp; Commissioning</h3>
               <p class="text-xs text-muted mb-4">Design, manufacturing, installation, commissioning, synchronization systems, control panels and acoustic enclosures are delivered as part of Chroma-Ator's turnkey scope.</p>
-              <button onclick="window.ChromaApp.openQuoteModal('Installation & Commissioning')" class="btn-luxury-outline text-xs">
+              <button onclick="window.ChromaApp.openQuoteModal('Installation & Commissioning', '', 'service')" class="btn-luxury-outline text-xs">
                 Discuss a Project
               </button>
             </div>
@@ -2369,6 +2369,16 @@
                     <label class="block text-xs font-mono text-muted uppercase mb-1">Phone Number (with Code) *</label>
                     <input type="tel" name="phone" required placeholder="+91 ..." class="w-full bg-obsidian border border-white/15 rounded-lg px-3 py-2 text-xs text-pearl focus:border-neon-emerald focus:outline-none" />
                   </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-mono text-muted uppercase mb-1">Enquiry Type</label>
+                  <select name="type" class="w-full bg-obsidian border border-white/15 rounded-lg px-3 py-2 text-xs text-pearl focus:border-neon-emerald focus:outline-none">
+                    <option value="contact">General / Sales Enquiry</option>
+                    <option value="service">Service &amp; Technical Support</option>
+                    <option value="international">International Business</option>
+                    <option value="distributor">Distributorship / Dealership</option>
+                  </select>
                 </div>
 
                 <div>
@@ -2489,6 +2499,11 @@
           product: 'International Enquiry',
           message: 'I have an international business enquiry.\n\nCountry / region: \nApplication: \nRequired capacity: ',
           type: 'international'
+        },
+        service: {
+          product: 'Service & Support',
+          message: 'I need service or technical support.\n\nEquipment / model: \nSite location: \nIssue or requirement: ',
+          type: 'service'
         }
       };
       const preset = presets[kind] || presets.quote;
@@ -2516,6 +2531,11 @@
           badge: 'Global Business',
           heading: 'International Business Enquiry',
           subtitle: 'Share your country, application and capacity requirements. Our export team will respond.'
+        },
+        service: {
+          badge: 'Service & Support',
+          heading: 'Request Service or Technical Support',
+          subtitle: 'Tell us about your equipment, site and service requirement. Our service team will respond.'
         }
       };
       const copy = copyByType[enquiryType] || copyByType.quote;
@@ -2600,8 +2620,8 @@
         const data = await res.json();
         if (data.success) {
           const notificationMessage = data.notificationSent
-            ? 'A notification was emailed to the sales team.'
-            : 'Your request is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com.';
+            ? 'A notification was emailed to our team.'
+            : `Your request is saved in the admin portal, but its email notification could not be sent. Please contact ${data.contactEmail || 'our team'}.`;
           alert('Thank you! Your quote request has been received. Reference ID: ' + data.enquiryId + '\n' + notificationMessage);
           this.closeQuoteModal();
           form.reset();
@@ -2639,12 +2659,9 @@
         });
         const data = await res.json();
         if (data.success) {
-          const fallback = body.type === 'international'
-            ? 'parushi@chroma-ator.com'
-            : 'sales@chroma-ator.com';
           alert(data.notificationSent
-            ? 'Your inquiry has been received and emailed to the sales team.'
-            : `Your inquiry is saved in the admin portal, but its email notification could not be sent. Please contact ${fallback}.`);
+            ? 'Your inquiry has been received and emailed to our team.'
+            : `Your inquiry is saved in the admin portal, but its email notification could not be sent. Please contact ${data.contactEmail || 'our team'}.`);
           form.reset();
         } else {
           alert('Submission error: ' + data.message);
@@ -2693,8 +2710,8 @@
         const data = await res.json();
         if (data.success) {
           alert(data.notificationSent
-            ? 'Your application has been received and emailed to the sales team. Thank you!'
-            : 'Your application is saved in the admin portal, but its email notification could not be sent. Please contact sales@chroma-ator.com.');
+            ? 'Your application has been received and emailed to our team. Thank you!'
+            : `Your application is saved in the admin portal, but its email notification could not be sent. Please contact ${data.contactEmail || 'our team'}.`);
           this.closeJobModal();
           form.reset();
         } else {
