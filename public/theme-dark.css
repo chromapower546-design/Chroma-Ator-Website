@@ -293,7 +293,41 @@ html[data-theme="dark"] .home-products-section .text-muted { color: #A4B8AC !imp
 html[data-theme="dark"] .home-products-section .glass-panel { background: rgba(15, 30, 22, .94); }
 html[data-theme="dark"] .home-products-section .glass-panel .text-pearl { color: #F2F7F4 !important; }
 
-html[data-theme="dark"] .globe-home-section {
+html[data-theme="dark"] #app-main > section.home-about-section {
+  background: #0B1A13 !important;
+  color: var(--c-white);
+  border-top-color: rgba(255, 255, 255, .08);
+}
+html[data-theme="dark"] #app-main > section.home-about-section :is(h2, .text-pearl) { color: #F2F7F4 !important; }
+html[data-theme="dark"] #app-main > section.home-about-section .text-muted { color: #A4B8AC !important; }
+html[data-theme="dark"] .home-about__figure {
+  background: #10251A;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+}
+html[data-theme="dark"] .home-about__lead { color: #6EE7A8; }
+
+html[data-theme="dark"] .home-why-card {
+  background: #0F1E16;
+  border-color: rgba(255, 255, 255, .08);
+}
+html[data-theme="dark"] .home-why-card > span { color: #6EE7A8; }
+html[data-theme="dark"] .home-why-card h3 { color: #F2F7F4; }
+html[data-theme="dark"] .home-why-card p { color: #A4B8AC; }
+
+html[data-theme="dark"] .home-project-card {
+  background: #0F1E16;
+  border-color: var(--c-border);
+}
+html[data-theme="dark"] .home-project-card:hover {
+  border-color: rgba(110, 231, 168, .4);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .4);
+}
+html[data-theme="dark"] .home-project-card__media { background: #07100C; }
+html[data-theme="dark"] .home-project-card__category { color: #6EE7A8; }
+html[data-theme="dark"] .home-project-card__body h3 { color: #F2F7F4; }
+html[data-theme="dark"] .home-project-card__body p { color: #A4B8AC; }
+
+html[data-theme="dark"] #app-main > section.globe-home-section {
   background: #07100C !important;
   color: var(--c-white);
 }
@@ -469,6 +503,17 @@ html[data-theme="dark"] .intl-presence,
 html[data-theme="dark"] .intl-support { background: #07100C; }
 html[data-theme="dark"] .intl-products { background: #0B1811; }
 html[data-theme="dark"] .intl-markets { background: #0B1811; }
+html[data-theme="dark"] .intl-who-section { background: #0B1811; }
+html[data-theme="dark"] .intl-who-card {
+  background: #0F1E16;
+  border-color: var(--c-border);
+}
+html[data-theme="dark"] .intl-who-card h3 { color: #F2F7F4; }
+html[data-theme="dark"] .intl-who-card p { color: #A4B8AC; }
+html[data-theme="dark"] .intl-who-icon {
+  background: rgba(110, 231, 168, .12);
+  color: #6EE7A8;
+}
 
 html[data-theme="dark"] .intl-media {
   background: #0B1811;
@@ -493,6 +538,15 @@ html[data-theme="dark"] .intl-clients__grid img {
   border-radius: 8px;
   background: #FFFFFF;
   box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+@media (max-width: 640px) {
+  html[data-theme="dark"] .home-clients-section { padding: 36px 0 24px; }
+  html[data-theme="dark"] .home-clients-section .intl-clients__grid { gap: 32px; }
+  html[data-theme="dark"] .home-clients-section .intl-clients__grid img {
+    height: 36px;
+    max-width: 110px;
+    padding: 6px 9px;
+  }
 }
 
 html[data-theme="dark"] .intl-product-card,

@@ -31,11 +31,12 @@
       { label: "Design", value: "Robust industrial design" },
       { label: "Applications", value: "Residential, commercial & industrial" }
     ],
-    image: "/images/gas-generator-set.jpg"
+    image: "/images/gas-generator-set.jpg",
+    pesoApproved: true
   },
   {
     slug: "gas-engines",
-    name: "Gas Engines (10 HP to 70 HP)",
+    name: "Gas Engines",
     short: "CPCB Approved Gas Engines",
     group: "Power Generation",
     tagline: "Precision-engineered CNG, PNG and bio-gas engines",
@@ -55,14 +56,14 @@
       "Industrial gas engine applications"
     ],
     specs: [
-      { label: "Power Range", value: "10 HP to 70 HP" },
       { label: "Fuel Options", value: "CNG / PNG / Bio-Gas" },
       { label: "Emissions Approval", value: "CPCB approved" },
       { label: "Build", value: "Precision engineered for high reliability" },
       { label: "Maintenance", value: "Easy maintenance" }
     ],
     image: "/images/gas-engine.jpg",
-    cpcbApproved: true
+    cpcbApproved: true,
+    pesoApproved: true
   },
   {
     slug: "dual-fuel-systems",
@@ -113,6 +114,7 @@
       { label: "Pressure Gauge", value: "Monitors gas pressure in the system" }
     ],
     image: "/images/dual-fuel-engine.jpg",
+    pesoApproved: true,
     extraImages: [
       { src: "/images/dfs-ecu-component.jpg", caption: "Chroma-Ator CA48 Prime ECU Controller" },
       { src: "/images/dfs-kit-components.jpg", caption: "Dual Fuel Kit Components" }
@@ -134,13 +136,7 @@
       "Plug & Play installation",
       "CDU 50-3: 1 × 1 m footprint — ideal for compact installations",
       "CDU 200-45: 3 × 1 m footprint — higher storage capacity, suitable for commercial fuel stations",
-      "CDU 200-30: World's First Floating Dispensing Unit with onboard 4,500 WL Cascade Type 1",
-      "Explosion Proof — certified explosionproof design for safe operation",
-      "Electronic Pressure Display — digital display for accurate pressure monitoring",
-      "Modular Design — modular control system for easy maintenance",
-      "Online Filter Cleaning — automatic filter cleaning for uninterrupted performance",
-      "Stable Performance — digital filling pressure for accurate and stable operation",
-      "Easy Maintenance — explosion-proof power switch for easy service and repair"
+      "CDU 200-30: World's First Floating Dispensing Unit with onboard 4,500 WL Cascade Type 1"
     ],
     fuels: ["CNG", "LNG", "Natural Gas", "Other Industrial Gases"],
     applications: [
@@ -211,7 +207,7 @@
       { label: "Protection Class", value: "IP65 or better (outdoor enclosure)" },
       { label: "Communication", value: "RS-485" }
     ],
-    image: "/images/cng-dispenser-yellow.jpg",
+    image: "/images/dispenser-products.jpg",
     pesoApproved: true
   },
   {
@@ -331,10 +327,179 @@ const PROJECTS = [
     id: "gail-gas-cng-stations",
     title: "Gas Generators at GAIL Gas CNG Stations",
     client: "GAIL Gas Ltd",
+    year: 2023,
     category: "City Gas Distribution",
     summary: "Chroma-Ator gas generators running successfully at various GAIL Gas Ltd CNG stations.",
     tags: ["Gas Generators", "CNG Stations"],
-    image: "/images/project-floating-cng-station.jpg"
+    image: "/images/project-floating-cng-station.jpg",
+    highlights: [
+      "Explosion Proof — certified explosionproof design for safe operation",
+      "Electronic Pressure Display — digital display for accurate pressure monitoring",
+      "Modular Design — modular control system for easy maintenance",
+      "Online Filter Cleaning — automatic filter cleaning for uninterrupted performance",
+      "Stable Performance — digital filling pressure for accurate and stable operation",
+      "Easy Maintenance — explosion-proof power switch for easy service and repair"
+    ]
+  },
+  {
+    id: "igl-mobile-refuelling-unit-delhi",
+    title: "Mobile Refuelling Unit for Indraprastha Gas Limited",
+    client: "Indraprastha Gas Limited",
+    year: 2021,
+    category: "City Gas Distribution",
+    summary: "Supply and commissioning of one 8,580 WL mobile refuelling unit for Indraprastha Gas Limited in Delhi.",
+    tags: ["Mobile Refuelling Unit", "8,580 WL", "Delhi", "2021"],
+    image: "/images/project-igl-mru-1.jpg",
+    images: [
+      "/images/project-igl-mru-1.jpg",
+      "/images/project-igl-mru-3.jpg",
+      "/images/project-igl-mru-4.jpg",
+      "/images/project-igl-mru-5.jpg",
+      "/images/project-igl-mru-6.jpg"
+    ]
+  },
+  {
+    id: "agp-mobile-refuelling-unit-chennai",
+    title: "Mobile Refuelling Unit for AG&P Pratham",
+    client: "AG&P Pratham",
+    year: 2023,
+    category: "City Gas Distribution",
+    summary: "Supply and commissioning of one 4,500 WL mobile refuelling unit with 200 SCMH flow capacity for AG&P Pratham in Chennai.",
+    tags: ["Mobile Refuelling Unit", "4,500 WL", "200 SCMH", "Chennai", "2023"],
+    image: "/images/project-agp-mru-1.jpg",
+    images: [
+      "/images/project-agp-mru-1.jpg",
+      "/images/project-agp-mru-2.jpg"
+    ]
+  },
+  {
+    id: "haryana-gas-city-composite-dispensing-units",
+    title: "Composite Dispensing Units for Haryana Gas City",
+    client: "Haryana Gas City",
+    year: 2024,
+    category: "City Gas Distribution",
+    summary: "Supply and commissioning of seven 450 WL composite dispensing units with 50 SCMH flow capacity across Nagpur, Yanam and Hisar.",
+    tags: ["Composite Dispensing Unit", "450 WL", "50 SCMH", "Nagpur · Yanam · Hisar", "2024"],
+    image: "/images/project-hgc-cdu-1.jpg",
+    images: [
+      "/images/project-hgc-cdu-1.jpg",
+      "/images/project-hgc-cdu-2.jpg",
+      "/images/project-hgc-cdu-3.jpg",
+      "/images/project-hgc-cdu-4.jpg"
+    ]
+  },
+  {
+    id: "megha-gas-mobile-refuelling-unit-vijayawada",
+    title: "Mobile Refuelling Unit for Megha Gas (MEIL)",
+    client: "Megha Gas (MEIL)",
+    year: 2026,
+    category: "City Gas Distribution",
+    summary: "Supply and commissioning of one 3,000 WL mobile refuelling unit with 250 SCMH flow capacity for Megha Gas (MEIL) in Vijayawada.",
+    tags: ["Mobile Refuelling Unit", "3,000 WL", "250 SCMH", "Vijayawada", "2026"],
+    image: "/images/project-megha-mru-1.jpg",
+    images: [
+      "/images/project-megha-mru-1.jpg"
+    ]
+  },
+  {
+    id: "hpcl-composite-dispensing-units",
+    title: "Composite Dispensing Units for HPCL",
+    client: "HPCL",
+    year: 2026,
+    category: "City Gas Distribution",
+    summary: "Supply and commissioning of two 3,000 WL composite dispensing units for HPCL — one with 100 SCMH flow in Sikkim and one with 250 SCMH flow in Siliguri.",
+    tags: ["Composite Dispensing Unit", "3,000 WL", "100 / 250 SCMH", "Sikkim · Siliguri", "2026"],
+    image: "/images/project-hpcl-cdu-1.jpg",
+    images: [
+      "/images/project-hpcl-cdu-1.jpg"
+    ]
+  },
+  {
+    id: "india-expo-mart-dual-fuel-systems",
+    title: "Dual Fuel Systems for India Expo Mart",
+    client: "India Expo Mart",
+    year: 2024,
+    category: "Power Generation",
+    summary: "Supply and installation of 16 dual fuel systems for 1,250 KVA generator sets at India Expo Mart in Greater Noida between 2022 and 2024.",
+    tags: ["Dual Fuel Systems", "1,250 KVA", "16 Units", "Greater Noida", "2022 – 2024"],
+    image: "/images/project-india-expo-dfs-1.jpg",
+    images: [
+      "/images/project-india-expo-dfs-1.jpg",
+      "/images/project-india-expo-dfs-2.jpg",
+      "/images/project-india-expo-dfs-3.jpg",
+      "/images/project-india-expo-dfs-4.jpg",
+      "/images/project-india-expo-dfs-5.jpg",
+      "/images/project-india-expo-dfs-6.jpg",
+      "/images/project-india-expo-dfs-7.jpg",
+      "/images/project-india-expo-dfs-8.jpg"
+    ]
+  },
+  {
+    id: "snow-white-cng-generator-vrindavan",
+    title: "CNG Generator for Snow White",
+    client: "Snow White",
+    year: 2023,
+    category: "Power Generation",
+    summary: "Supply and commissioning of one 650 KVA CNG generator for Snow White in Vrindavan.",
+    tags: ["CNG Generator", "650 KVA", "Vrindavan", "2023"],
+    image: "/images/project-snow-white-genset-1.jpg",
+    images: [
+      "/images/project-snow-white-genset-1.jpg",
+      "/images/project-snow-white-genset-2.jpg"
+    ]
+  },
+  {
+    id: "agra-development-authority-gas-generators",
+    title: "Gas Generators for Agra Development Authority",
+    client: "Agra Development Authority",
+    year: 2015,
+    category: "Power Generation",
+    summary: "Supply and commissioning of two 500 KVA gas generators for Agra Development Authority in Agra.",
+    tags: ["Gas Generators", "500 KVA", "2 Units", "Agra", "2015"],
+    image: "/images/project-ada-agra-1.jpg",
+    images: [
+      "/images/project-ada-agra-1.jpg"
+    ]
+  },
+  {
+    id: "upjn-dual-fuel-generators-kanpur",
+    title: "Dual Fuel Generators for Uttar Pradesh Jal Nigam",
+    client: "Uttar Pradesh Jal Nigam",
+    year: 2017,
+    category: "Power Generation",
+    summary: "Supply and commissioning of two 625 KVA dual fuel generators for Uttar Pradesh Jal Nigam in Kanpur.",
+    tags: ["Dual Fuel Generators", "625 KVA", "2 Units", "Kanpur", "2017"],
+    image: "/images/project-india-expo-dfs-1.jpg"
+  },
+  {
+    id: "carbon-master-biogas-generator-bangalore",
+    title: "Biogas Generator for Carbon Master",
+    client: "Carbon Master",
+    year: 2025,
+    category: "Power Generation",
+    summary: "Supply and commissioning of one 62.5 KVA biogas generator for Carbon Master in Bengaluru.",
+    tags: ["Biogas Generator", "62.5 KVA", "Bengaluru", "2025"],
+    image: "/images/project-carbon-master-bangalore-1.jpg",
+    images: [
+      "/images/project-carbon-master-bangalore-1.jpg"
+    ]
+  },
+  {
+    id: "cbg-integrated-andhra-pradesh",
+    title: "Integrated CBG Development Project — Andhra Pradesh",
+    client: "Chroma-Ator (Ongoing)",
+    year: 9999,
+    ongoing: true,
+    category: "Renewable Energy",
+    summary: "Chroma-Ator aims to develop integrated CBG production facilities across Andhra Pradesh, targeting approximately 2,000 TPD of compressed biogas production. The project will rejuvenate degraded government lands through sustainable farming and Napier grass cultivation. Harvested biomass will be processed via anaerobic digestion into raw biogas, upgraded into high-quality bio-methane using membrane or PSA technology. Digestate will produce organic manure and compost, promoting a circular agricultural ecosystem. The initiative will create rural employment, improve agricultural productivity and strengthen India's renewable energy infrastructure.",
+    tags: ["CBG", "Biogas", "Andhra Pradesh", "2,000 TPD", "Renewable Energy", "Ongoing"],
+    image: "/images/project-cbg-andhra-2.jpg",
+    images: [
+      "/images/project-cbg-andhra-2.jpg",
+      "/images/project-cbg-andhra-1.jpg",
+      "/images/project-cbg-andhra-3.jpg",
+      "/images/project-cbg-andhra-4.jpg"
+    ]
   }
 ];
 
