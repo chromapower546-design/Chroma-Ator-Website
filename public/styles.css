@@ -1808,6 +1808,46 @@ input[type=range]::-moz-range-thumb {
 }
 .globe-home-section #globe-canvas { display: block; }
 
+/* Customer country pills */
+.global-customer-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.global-customer-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: #E9F3ED;
+  border: 1px solid #CBE2D5;
+  color: #234A37;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.global-customer-pill:hover {
+  background: #F3FAF6;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+@media (max-width: 480px) {
+  .global-customer-pills { gap: 8px; margin-bottom: 22px; }
+  .global-customer-pill { padding: 9px 18px; font-size: 0.875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-customer-pill { transition: none; }
+  .global-customer-pill:hover { transform: none; }
+}
+
 /* Featured projects (home) */
 .home-featured-projects {
   padding: 80px 0;

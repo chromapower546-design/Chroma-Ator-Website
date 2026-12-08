@@ -167,19 +167,25 @@
   const INTERNATIONAL_NODES = [
     { name: 'Dholpur, India  ·  Manufacturing', shortName: 'India', type: 'office', lat: 26.7025, lon: 77.8930 },
     { name: 'Ras Al Khaimah, UAE  ·  International Office', shortName: 'UAE office', type: 'office', lat: 25.7895, lon: 55.9432 },
-    { name: 'Toronto, Canada  ·  Customer', shortName: 'Canada', type: 'customer', lat: 43.6532, lon: -79.3832 },
-    { name: 'Monrovia, Liberia  ·  Customer', shortName: 'Liberia', type: 'customer', lat: 6.3156, lon: -10.8074 },
-    { name: 'Brazzaville, Republic of the Congo  ·  Customer', shortName: 'Republic of Congo', type: 'customer', lat: -4.2634, lon: 15.2429 },
-    { name: 'Johannesburg, South Africa  ·  Customer', shortName: 'South Africa', type: 'customer', lat: -26.2041, lon: 28.0473 },
-    { name: 'Kampala, Uganda  ·  Customer', shortName: 'Uganda', type: 'customer', lat: 0.3476, lon: 32.5825 },
-    { name: 'Dhaka, Bangladesh  ·  Customer', shortName: 'Bangladesh', type: 'customer', lat: 23.8103, lon: 90.4125 },
-    { name: 'Dubai, UAE  ·  Customer', shortName: 'Dubai customer', type: 'customer', lat: 25.2048, lon: 55.2708, screenOffsetX: 7 },
-    { name: 'Manila, Philippines  ·  Customer', shortName: 'Philippines', type: 'customer', lat: 14.5995, lon: 120.9842 },
-    { name: 'Dar es Salaam, Tanzania  ·  Customer', shortName: 'Tanzania', type: 'customer', lat: -6.7924, lon: 39.2083 },
-    { name: 'Lagos, Nigeria  ·  Customer', shortName: 'Nigeria', type: 'customer', lat: 6.5244, lon: 3.3792 },
-    { name: 'Addis Ababa, Ethiopia  ·  Customer', shortName: 'Ethiopia', type: 'customer', lat: 8.9806, lon: 38.7578 },
-    { name: 'Tegucigalpa, Honduras  ·  Customer', shortName: 'Honduras', type: 'customer', lat: 14.0723, lon: -87.1921 }
+    { name: 'Toronto, Canada  ·  Customer', shortName: 'Canada', country: 'Canada', type: 'customer', lat: 43.6532, lon: -79.3832 },
+    { name: 'Monrovia, Liberia  ·  Customer', shortName: 'Liberia', country: 'Liberia', type: 'customer', lat: 6.3156, lon: -10.8074 },
+    { name: 'Brazzaville, Republic of the Congo  ·  Customer', shortName: 'Republic of Congo', country: 'Republic of the Congo', type: 'customer', lat: -4.2634, lon: 15.2429 },
+    { name: 'Johannesburg, South Africa  ·  Customer', shortName: 'South Africa', country: 'South Africa', type: 'customer', lat: -26.2041, lon: 28.0473 },
+    { name: 'Kampala, Uganda  ·  Customer', shortName: 'Uganda', country: 'Uganda', type: 'customer', lat: 0.3476, lon: 32.5825 },
+    { name: 'Dhaka, Bangladesh  ·  Customer', shortName: 'Bangladesh', country: 'Bangladesh', type: 'customer', lat: 23.8103, lon: 90.4125 },
+    { name: 'Dubai, UAE  ·  Customer', shortName: 'Dubai customer', country: 'UAE', type: 'customer', lat: 25.2048, lon: 55.2708, screenOffsetX: 7 },
+    { name: 'Manila, Philippines  ·  Customer', shortName: 'Philippines', country: 'Philippines', type: 'customer', lat: 14.5995, lon: 120.9842 },
+    { name: 'Dar es Salaam, Tanzania  ·  Customer', shortName: 'Tanzania', country: 'Tanzania', type: 'customer', lat: -6.7924, lon: 39.2083 },
+    { name: 'Lagos, Nigeria  ·  Customer', shortName: 'Nigeria', country: 'Nigeria', type: 'customer', lat: 6.5244, lon: 3.3792 },
+    { name: 'Addis Ababa, Ethiopia  ·  Customer', shortName: 'Ethiopia', country: 'Ethiopia', type: 'customer', lat: 8.9806, lon: 38.7578 },
+    { name: 'Tegucigalpa, Honduras  ·  Customer', shortName: 'Honduras', country: 'Honduras', type: 'customer', lat: 14.0723, lon: -87.1921 }
   ];
+
+  const CUSTOMER_COUNTRIES = Array.from(new Set(
+    INTERNATIONAL_NODES
+      .filter(node => node.type === 'customer')
+      .map(node => node.country)
+  )).sort((a, b) => a.localeCompare(b));
 
   // Initialization
   async function init() {
@@ -611,18 +617,21 @@
 
       ${renderFeaturedProjects()}
 
-      <!-- Global Presence 3D Globe Section -->
+      <!-- Global Customer Presence 3D Globe Section -->
       <section class="globe-home-section py-20 bg-obsidian">
         <div class="container mx-auto px-6">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div class="lg:col-span-6">
-              <span class="badge-emerald mb-3">Global Engineering Network</span>
+              <span class="badge-emerald mb-3">Global Customer Network</span>
               <h2 class="text-[1.75rem] sm:text-[2.75rem] font-extrabold text-pearl tracking-tight mb-4">
-                Expanding Connections. Building Global Opportunities.
+                Trusted by Customers Worldwide
               </h2>
-              <p class="text-muted leading-relaxed mb-8">
-                Chroma Ator International FZ LLC, based in Dubai, supports our efforts to develop international business relationships and explore opportunities across overseas markets
+              <p class="text-muted leading-relaxed mb-6">
+                Our company has customers in the following countries, delivering gas power and energy solutions across international markets. Chroma-Ator International FZ LLC in Dubai supports these relationships and new overseas opportunities.
               </p>
+              <ul class="global-customer-pills" aria-label="Countries with Chroma-Ator customers">
+                ${CUSTOMER_COUNTRIES.map(country => `<li class="global-customer-pill">${escapeHtml(country)}</li>`).join('')}
+              </ul>
               <a href="#international" class="btn-luxury">
                 <span>Explore International Business</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
