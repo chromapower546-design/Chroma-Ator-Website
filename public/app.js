@@ -90,7 +90,7 @@
 
   const STATE = {
     route: 'home',
-    products: withLocalProductPhotos(window.CHROMA_PRODUCTS || []),
+    products: [],
     selectedProduct: null,
     productCategory: 'all',
     catalogProduct: null,
@@ -161,8 +161,8 @@
   const contactPhone = phone => `<a href="tel:${String(phone).replace(/[^\d+]/g, '')}">${phone}</a>`;
   const contactEmail = email => `<a href="mailto:${email}">${email}</a>`;
 
-  const PROJECT_CASES = window.CHROMA_PROJECTS || [];
-  const INDUSTRY_SECTORS = window.CHROMA_INDUSTRIES || [];
+  let PROJECT_CASES = [];
+  let INDUSTRY_SECTORS = [];
 
   const INTERNATIONAL_NODES = [
     { name: 'Dholpur, India  ·  Manufacturing', shortName: 'India', type: 'office', lat: 26.7025, lon: 77.8930 },
@@ -191,28 +191,62 @@
   async function init() {
     setupNavEvents();
     setupDropdownEvents();
-    handleRouting();
     window.addEventListener('hashchange', handleRouting);
+
+    // Product, industry, and project content is served from MongoDB. Wait for
+    // the first fetch so the initial render is complete instead of flashing
+    // empty sections.
+    await fetchContent();
+    handleRouting();
+  }
+
+  async function fetchContent() {
+    await Promise.allSettled([fetchProducts(), fetchIndustries(), fetchProjects()]);
+  }
+
+  async function fetchJson(url, timeoutMs = 8000) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      await fetchProducts();
-      if (STATE.route === 'products' || STATE.route === 'home' || STATE.route.startsWith('product')) {
-        handleRouting();
-      }
-    } catch (err) {
-      console.warn('Product fetch error:', err);
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   // Fetch product catalog from backend API
   async function fetchProducts() {
     try {
-      const res = await fetch('/api/products');
-      const data = await res.json();
-      if (data.success && data.data) {
+      const data = await fetchJson('/api/products');
+      if (data.success && Array.isArray(data.data)) {
         STATE.products = withLocalProductPhotos(data.data);
       }
     } catch (e) {
-      console.warn('API offline or loading fallback:', e);
+      console.warn('Product fetch failed:', e);
+    }
+  }
+
+  async function fetchIndustries() {
+    try {
+      const data = await fetchJson('/api/industries');
+      if (data.success && Array.isArray(data.data)) {
+        INDUSTRY_SECTORS = data.data;
+      }
+    } catch (e) {
+      console.warn('Industry fetch failed:', e);
+    }
+  }
+
+  async function fetchProjects() {
+    try {
+      const data = await fetchJson('/api/projects');
+      if (data.success && Array.isArray(data.data)) {
+        PROJECT_CASES = data.data;
+      }
+    } catch (e) {
+      console.warn('Project fetch failed:', e);
     }
   }
 
@@ -960,6 +994,7 @@
           </div>
 
           <!-- Products Grid -->
+          ${filtered.length ? '' : '<p class="text-center text-muted py-12">Product catalog is temporarily unavailable. Please try again shortly or contact our team.</p>'}
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             ${filtered.map(p => `
               <div class="glass-panel overflow-hidden flex flex-col group">
@@ -1952,6 +1987,7 @@
 
   // INDUSTRIES SECTION (rendered within the About page)
   function renderIndustriesSection() {
+    if (!INDUSTRY_SECTORS.length) return '';
     return `
       <section class="about-industries py-20" id="industries">
         <div class="container mx-auto px-6">
@@ -2084,6 +2120,7 @@
             </p>
           </div>
 
+          ${PROJECT_CASES.length ? '' : '<p class="text-center text-muted py-12">Project information is temporarily unavailable. Please try again shortly.</p>'}
           <div class="space-y-8">
             ${[...PROJECT_CASES].sort((a, b) => (b.year || 0) - (a.year || 0)).map((project, index) => {
               const photos = (project.images && project.images.length)

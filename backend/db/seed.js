@@ -1,45 +1,45 @@
 /**
- * One-time seed: imports data/db.json (or data/db.example.json) into MongoDB.
+ * Bootstraps the Chroma-Ator database.
  *
- * Run once:  npm run seed
+ *   npm run seed
+ *
+ * The seed is safe to run more than once and never deletes business data:
+ *   - product, industry, and project content is inserted only when missing;
+ *   - an admin account is created only when none exists.
+ *
+ * Enquiries, applications, resumes, and jobs are never modified.
  *
  * Admin credentials:
  *   ADMIN_EMAIL     optional; defaults to admin@chroma-ator.com
  *   ADMIN_PASSWORD  optional; a strong password is generated and printed once
- *                   when this is not set.
+ *                   when this is not set and no admin account exists yet.
  */
 require('dotenv').config({ path: require('path').join(__dirname, '../../.env') });
 const crypto = require('crypto');
-const fs     = require('fs');
-const path   = require('path');
 
 const connectDB = require('./connection');
-const { Enquiry, Application, Job, Admin } = require('./models');
+const { Admin } = require('./models');
+const { seedContent } = require('./content-seed');
 const { hashPassword, validatePassword } = require('../lib/passwords');
-
-const LOCAL_FILE   = path.join(__dirname, '../../data/db.json');
-const EXAMPLE_FILE = path.join(__dirname, '../../data/db.example.json');
-
-function readSource() {
-  const file = fs.existsSync(LOCAL_FILE) ? LOCAL_FILE : EXAMPLE_FILE;
-  if (!fs.existsSync(file)) {
-    return { file: null, data: { jobs: [], enquiries: [], applications: [] } };
-  }
-  try {
-    return { file, data: JSON.parse(fs.readFileSync(file, 'utf-8')) };
-  } catch (err) {
-    console.error(`Could not parse ${file}; seeding empty collections only.`);
-    return { file: null, data: { jobs: [], enquiries: [], applications: [] } };
-  }
-}
 
 async function seed() {
   await connectDB();
 
-  const { file, data: source } = readSource();
-  if (file) console.log(`  Reading seed data from ${path.basename(file)}`);
+  console.log('\n  Seeding product, industry, and project content…');
+  const inserted = await seedContent({ log: true });
+  const total = inserted.products + inserted.industries + inserted.projects;
+  if (total === 0) {
+    console.log('  ✓ Content already present — nothing was overwritten.');
+  }
 
-  // Admin — never reuse a password from the seed file.
+  const existingAdmin = await Admin.findOne({}).select('email');
+  if (existingAdmin) {
+    console.log(`  ✓ Admin account already exists (${existingAdmin.email}).`);
+    console.log('    Use "npm run admin:password" to rotate its password.\n');
+    console.log('  Seed complete. No existing records were modified.\n');
+    process.exit(0);
+  }
+
   const suppliedPassword = process.env.ADMIN_PASSWORD;
   const adminPassword = suppliedPassword || crypto.randomBytes(18).toString('base64url');
   const passwordError = validatePassword(adminPassword);
@@ -49,18 +49,15 @@ async function seed() {
     process.exit(1);
   }
 
-  const adminEmail = (process.env.ADMIN_EMAIL || (source.admin && source.admin.email) || 'admin@chroma-ator.com')
-    .trim()
-    .toLowerCase();
-
-  await Admin.deleteMany({});
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@chroma-ator.com').trim().toLowerCase();
   await Admin.create({
     email: adminEmail,
     password: await hashPassword(adminPassword),
-    name: (source.admin && source.admin.name) || 'Chroma Executive',
+    name: 'Chroma Executive',
     role: 'superadmin',
   });
-  console.log(`  ✓ Admin seeded (${adminEmail})`);
+  console.log(`  ✓ Admin created (${adminEmail})`);
+
   if (!suppliedPassword) {
     console.log('\n  ┌────────────────────────────────────────────────────┐');
     console.log('  │  ONE-TIME ADMIN PASSWORD                           │');
@@ -69,44 +66,11 @@ async function seed() {
     console.log('  Store this in a password manager and change it after signing in.\n');
   }
 
-  // Enquiries
-  if (Array.isArray(source.enquiries) && source.enquiries.length) {
-    await Enquiry.deleteMany({});
-    await Enquiry.insertMany(source.enquiries.map(e => ({
-      name: e.name, company: e.company, email: e.email, phone: e.phone,
-      city: e.city, product: e.product, capacity: e.capacity, fuel: e.fuel,
-      type: e.type || 'quote', message: e.message || '', status: e.status || 'new',
-      adminNotes: e.adminNotes || '', createdAt: new Date(e.createdAt || Date.now())
-    })));
-    console.log(`  ✓ ${source.enquiries.length} enquiries seeded`);
-  }
-
-  // Applications
-  if (Array.isArray(source.applications) && source.applications.length) {
-    await Application.deleteMany({});
-    await Application.insertMany(source.applications.map(a => ({
-      jobId: a.jobId, jobTitle: a.jobTitle, name: a.name, email: a.email,
-      phone: a.phone, experience: a.experience, currentCompany: a.currentCompany,
-      coverNote: a.coverNote || '', resumeFilename: a.resumeFilename || null,
-      resumeOriginalName: a.resumeOriginalName || null, status: a.status || 'applied',
-      createdAt: new Date(a.createdAt || Date.now())
-    })));
-    console.log(`  ✓ ${source.applications.length} applications seeded`);
-  }
-
-  // Jobs
-  if (Array.isArray(source.jobs) && source.jobs.length) {
-    await Job.deleteMany({});
-    await Job.insertMany(source.jobs.map(j => ({
-      title: j.title, department: j.department || '', location: j.location || '',
-      requirements: j.requirements || '', salary: j.salary || '', status: j.status || 'open',
-      createdAt: new Date(j.createdAt || Date.now())
-    })));
-    console.log(`  ✓ ${source.jobs.length} jobs seeded`);
-  }
-
-  console.log('\n  Seed complete. You can now start the servers.\n');
+  console.log('  Seed complete.\n');
   process.exit(0);
 }
 
-seed().catch(err => { console.error(err); process.exit(1); });
+seed().catch(err => {
+  console.error('  ✗ Seed failed:', err.message);
+  process.exit(1);
+});

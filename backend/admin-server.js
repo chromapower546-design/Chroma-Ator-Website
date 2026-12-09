@@ -13,9 +13,9 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }
 const crypto   = require('crypto');
 const express  = require('express');
 const path     = require('path');
-const fs       = require('fs');
 const helmet   = require('helmet');
 const rateLimit = require('express-rate-limit');
+const mongoose = require('mongoose');
 
 const connectDB = require('./db/connection');
 const { Enquiry, Application, Job, Admin } = require('./db/models');
@@ -39,7 +39,7 @@ const ADMIN_PORT   = Number(process.env.ADMIN_PORT || 5001);
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 const SESSION_HOURS = Number(process.env.ADMIN_SESSION_HOURS || 12);
 const SESSION_TTL_MS = SESSION_HOURS * 60 * 60 * 1000;
-const uploadDir    = path.join(__dirname, '..', 'uploads');
+let httpServer;
 
 if (!ADMIN_SECRET || ADMIN_SECRET.length < 32 || ADMIN_SECRET === 'replace-with-a-long-random-secret') {
   console.error('[ADMIN] FATAL: ADMIN_SECRET must be a unique value of at least 32 characters.');
@@ -53,10 +53,6 @@ if (!Number.isInteger(ADMIN_PORT) || ADMIN_PORT < 1 || ADMIN_PORT > 65535) {
 if (!Number.isFinite(SESSION_HOURS) || SESSION_HOURS <= 0 || SESSION_HOURS > 168) {
   console.error('[ADMIN] FATAL: ADMIN_SESSION_HOURS must be between 1 and 168.');
   process.exit(1);
-}
-
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
 }
 
 app.disable('x-powered-by');
@@ -236,7 +232,7 @@ app.delete('/api/admin/enquiries/:id', requireAuth, async (req, res) => {
 
 // ── Applications ──────────────────────────────────────────────────────────────
 app.get('/api/admin/applications', requireAuth, async (req, res) => {
-  const list = await Application.find().sort({ createdAt: -1 });
+  const list = await Application.find().select('-resumeData').sort({ createdAt: -1 }).lean();
   res.json(list);
 });
 
@@ -261,21 +257,19 @@ app.get('/api/admin/applications/:id/resume', requireAuth, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid application ID.' });
   }
 
-  const doc = await Application.findById(req.params.id);
-  if (!doc || !doc.resumeFilename) {
+  const doc = await Application.findById(req.params.id)
+    .select('+resumeData resumeOriginalName resumeMime hasResume');
+  if (!doc || !doc.hasResume || !doc.resumeData) {
     return res.status(404).json({ success: false, message: 'No resume found.' });
   }
 
-  const filename = path.basename(doc.resumeFilename);
-  const filePath = path.join(uploadDir, filename);
-  if (!filePath.startsWith(uploadDir + path.sep) || !fs.existsSync(filePath)) {
-    return res.status(404).json({ success: false, message: 'Resume file is missing.' });
-  }
-
-  const downloadName = path.basename(doc.resumeOriginalName || filename)
+  const downloadName = path.basename(doc.resumeOriginalName || 'resume')
     .replace(/[\r\n"]/g, '')
     .slice(0, 200) || 'resume';
-  res.download(filePath, downloadName);
+
+  res.attachment(downloadName);
+  res.type(doc.resumeMime || 'application/octet-stream');
+  res.send(Buffer.from(doc.resumeData));
 });
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
@@ -392,9 +386,26 @@ app.use((err, req, res, next) => {
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
+function shutdown(signal) {
+  console.log(`\n  [ADMIN] ${signal} received — shutting down.`);
+  const done = async () => {
+    try { await mongoose.disconnect(); } catch (_) { /* ignore */ }
+    process.exit(0);
+  };
+  if (httpServer) {
+    httpServer.close(done);
+    setTimeout(() => process.exit(1), 15000).unref();
+  } else {
+    done();
+  }
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
 (async () => {
   await connectDB();
-  app.listen(ADMIN_PORT, '127.0.0.1', () => {
+  httpServer = app.listen(ADMIN_PORT, '127.0.0.1', () => {
     console.log('');
     console.log('  ╔══════════════════════════════════════════════╗');
     console.log(`  ║  CHROMA-ATOR ADMIN PANEL (MongoDB)           ║`);

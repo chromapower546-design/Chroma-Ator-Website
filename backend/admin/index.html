@@ -516,7 +516,7 @@ async function loadApplications() {
           <td>
             <div class="actions">
               <button class="action-btn" onclick="viewApp('${aid}')">View</button>
-              ${a.resumeFilename
+              ${(a.hasResume || a.resumeFilename)
                 ? `<button class="action-btn" onclick="downloadResume('${aid}')">Resume</button>`
                 : ''}
               <button class="action-btn" onclick="updateAppStatus('${aid}','reviewed')">Review</button>
@@ -540,7 +540,7 @@ function viewApp(aid) {
       ['Current Company', a.currentCompany || '—'], ['Status', a.status]
     ].map(([k, v]) => `<div class="detail-row"><strong>${esc(k)}</strong><span>${esc(v ?? '—')}</span></div>`).join('')}
     <div class="detail-row"><strong>Cover Note</strong><span style="white-space:pre-wrap">${esc(a.coverNote || '—')}</span></div>
-    ${a.resumeFilename
+    ${(a.hasResume || a.resumeFilename)
       ? `<div style="margin-top:12px">
            <button type="button" class="btn btn-ghost" onclick="downloadResume('${aid}')" style="font-size:.82rem">⬇ Download Resume</button>
          </div>`

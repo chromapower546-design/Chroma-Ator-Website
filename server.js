@@ -1,18 +1,16 @@
 require('dotenv').config();
 
-const crypto     = require('crypto');
 const express    = require('express');
 const path       = require('path');
 const multer     = require('multer');
-const fs         = require('fs');
 const nodemailer = require('nodemailer');
 const helmet     = require('helmet');
 const rateLimit  = require('express-rate-limit');
 const mongoose   = require('mongoose');
 
 const connectDB = require('./backend/db/connection');
-const { Enquiry, Application, Job } = require('./backend/db/models');
-const { PRODUCTS, INDUSTRIES, PROJECTS } = require('./products-data');
+const { Enquiry, Application, Job, Product, Industry, Project } = require('./backend/db/models');
+const { seedContent } = require('./backend/db/content-seed');
 const {
   ENQUIRY_TYPES,
   cleanString,
@@ -25,8 +23,8 @@ const app           = express();
 const PORT          = Number(process.env.PORT || 5000);
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const publicDir     = path.join(__dirname, 'public');
-const uploadDir     = path.join(__dirname, 'uploads');
 let mailTransporter;
+let httpServer;
 
 // Resolve configurable addresses while ignoring invalid values.
 function configuredEmail(...names) {
@@ -161,10 +159,7 @@ async function sendNotification({ id, to, subject, replyTo, text, attachments = 
 }
 
 // ── File uploads ─────────────────────────────────────────────────────────────
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
-}
-
+// Resumes are held in memory only and stored in MongoDB with the application.
 const ALLOWED_RESUME_EXTENSIONS = new Set(['.pdf', '.doc', '.docx']);
 
 function safeOriginalName(name) {
@@ -173,19 +168,41 @@ function safeOriginalName(name) {
     .slice(0, 200) || 'resume';
 }
 
-function removeUploadedFile(file) {
-  if (!file || !file.path) return;
-  fs.unlink(file.path, () => {});
+function detectResumeType(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 4) return null;
+
+  // PDF: %PDF-
+  if (buffer.subarray(0, 5).toString('latin1') === '%PDF-') {
+    return { extension: '.pdf', mime: 'application/pdf' };
+  }
+
+  // DOCX / OOXML: ZIP archive (PK\x03\x04, PK\x05\x06, PK\x07\x08)
+  if (
+    buffer[0] === 0x50 && buffer[1] === 0x4b &&
+    ((buffer[2] === 0x03 && buffer[3] === 0x04) ||
+      (buffer[2] === 0x05 && buffer[3] === 0x06) ||
+      (buffer[2] === 0x07 && buffer[3] === 0x08))
+  ) {
+    return {
+      extension: '.docx',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    };
+  }
+
+  // Legacy DOC: OLE2 compound document
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0 &&
+    buffer[4] === 0xa1 && buffer[5] === 0xb1 && buffer[6] === 0x1a && buffer[7] === 0xe1
+  ) {
+    return { extension: '.doc', mime: 'application/msword' };
+  }
+
+  return null;
 }
 
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, uploadDir),
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname || '').toLowerCase();
-      cb(null, `${crypto.randomUUID()}${ext}`);
-    }
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 20, parts: 25 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
@@ -201,7 +218,13 @@ const upload = multer({
 
 app.use(express.static(publicDir, { dotfiles: 'deny' }));
 
-// ── Products (static data) ───────────────────────────────────────────────────
+// ── Product, industry, and project content (MongoDB) ────────────────────────
+const CONTENT_PROJECTION = '-_id -__v -order -createdAt -updatedAt';
+
+async function listContent(Model, sort) {
+  return Model.find().sort(sort).select(CONTENT_PROJECTION).lean();
+}
+
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
@@ -210,14 +233,48 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.get('/api/products', (req, res) => res.json({ success: true, count: PRODUCTS.length, data: PRODUCTS }));
-app.get('/api/products/:slug', (req, res) => {
-  const prod = PRODUCTS.find(p => p.slug === req.params.slug);
-  if (!prod) return res.status(404).json({ success: false, message: 'Product not found' });
-  res.json({ success: true, data: prod });
+app.get('/api/products', async (req, res) => {
+  try {
+    const data = await listContent(Product, { order: 1, name: 1 });
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    console.error('Failed to fetch products:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch products.' });
+  }
 });
-app.get('/api/industries', (req, res) => res.json({ success: true, data: INDUSTRIES }));
-app.get('/api/projects',   (req, res) => res.json({ success: true, data: PROJECTS }));
+
+app.get('/api/products/:slug', async (req, res) => {
+  try {
+    const slug = cleanString(req.params.slug, 120);
+    const data = await Product.findOne({ slug }).select(CONTENT_PROJECTION).lean();
+    if (!data) return res.status(404).json({ success: false, message: 'Product not found' });
+    res.json({ success: true, data });
+  } catch (err) {
+    console.error('Failed to fetch product:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch product.' });
+  }
+});
+
+app.get('/api/industries', async (req, res) => {
+  try {
+    const data = await listContent(Industry, { order: 1, title: 1 });
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    console.error('Failed to fetch industries:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch industries.' });
+  }
+});
+
+app.get('/api/projects', async (req, res) => {
+  try {
+    const records = await listContent(Project, { order: 1, year: -1 });
+    const data = records.map(({ key, ...rest }) => ({ id: key, ...rest }));
+    res.json({ success: true, count: data.length, data });
+  } catch (err) {
+    console.error('Failed to fetch projects:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch projects.' });
+  }
+});
 
 // ── Enquiries ────────────────────────────────────────────────────────────────
 app.post('/api/enquiries', async (req, res) => {
@@ -299,16 +356,27 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
     const currentCompany = cleanString(body.currentCompany, 160) || 'Not specified';
     const coverNote      = cleanString(body.coverNote, 5000);
 
+    const resumeType = req.file ? detectResumeType(req.file.buffer) : null;
+    if (req.file && !resumeType) {
+      return res.status(400).json({ success: false, message: 'Resume must be a valid PDF, DOC, or DOCX file.' });
+    }
+    if (req.file) {
+      const declaredExtension = path.extname(req.file.originalname || '').toLowerCase();
+      if (declaredExtension !== resumeType.extension) {
+        return res.status(400).json({
+          success: false,
+          message: 'The resume file contents do not match its file extension.'
+        });
+      }
+    }
+
     if (!fullName || !email || !phone) {
-      removeUploadedFile(req.file);
       return res.status(400).json({ success: false, message: 'Full name, email and phone are required.' });
     }
     if (!isEmail(email)) {
-      removeUploadedFile(req.file);
       return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
     }
     if (!isPhone(phone)) {
-      removeUploadedFile(req.file);
       return res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
     }
 
@@ -316,8 +384,11 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
     const doc = await Application.create({
       jobId, jobTitle,
       name: fullName, email, phone, experience, currentCompany, coverNote,
-      resumeFilename: req.file ? req.file.filename : null,
+      hasResume: Boolean(req.file),
       resumeOriginalName: originalName,
+      resumeMime: resumeType ? resumeType.mime : null,
+      resumeSize: req.file ? req.file.size : 0,
+      resumeData: req.file ? req.file.buffer : undefined,
       status: 'applied'
     });
 
@@ -333,7 +404,9 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
         '', 'Cover note:', coverNote || '(none)',
         `Resume: ${originalName || 'Not attached'}`
       ].join('\n'),
-      attachments: req.file ? [{ filename: originalName || 'resume', path: req.file.path }] : []
+      attachments: req.file
+        ? [{ filename: originalName || 'resume', content: req.file.buffer, contentType: resumeType.mime }]
+        : []
     });
 
     res.status(201).json({
@@ -342,7 +415,6 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
       applicationId: doc._id, notificationSent, contactEmail: APPLICATION_EMAIL
     });
   } catch (err) {
-    removeUploadedFile(req.file);
     console.error('Application submission failed:', err.message);
     res.status(500).json({ success: false, message: 'Failed to submit application.' });
   }
@@ -353,7 +425,6 @@ app.use('/api', (req, res) => res.status(404).json({ success: false, message: 'A
 app.get('/{*path}', (req, res) => res.sendFile(path.join(publicDir, 'index.html')));
 
 app.use((err, req, res, next) => {
-  removeUploadedFile(req.file);
   if (res.headersSent) return next(err);
 
   if (err && err.code === 'INVALID_FILE_TYPE') {
@@ -377,9 +448,28 @@ app.use((err, req, res, next) => {
 });
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
+function shutdown(signal) {
+  console.log(`\n  ${signal} received — shutting down.`);
+  const done = async () => {
+    try { await mongoose.disconnect(); } catch (_) { /* ignore */ }
+    process.exit(0);
+  };
+  if (httpServer) {
+    httpServer.close(done);
+    setTimeout(() => process.exit(1), 15000).unref();
+  } else {
+    done();
+  }
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
 (async () => {
   await connectDB();
-  app.listen(PORT, () => {
+  await seedContent();
+
+  httpServer = app.listen(PORT, () => {
     console.log('\n  ╔══════════════════════════════════════════════╗');
     console.log(`  ║  CHROMA-ATOR PUBLIC WEBSITE                  ║`);
     console.log(`  ║  http://localhost:${PORT}                       ║`);
