@@ -3773,7 +3773,7 @@ body.catalog-open { overflow: hidden; }
   position: relative;
   padding: 96px 0;
   overflow: hidden;
-  background-color: #071A2C;
+  background-color: #071A10;
   background-position: center;
   background-size: cover;
   color: #FFFFFF;
@@ -3781,11 +3781,11 @@ body.catalog-open { overflow: hidden; }
 .intl-partners__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(92deg, rgba(4,15,26,.96) 0%, rgba(4,15,26,.9) 55%, rgba(4,15,26,.78) 100%);
+  background: linear-gradient(92deg, rgba(5,22,13,.96) 0%, rgba(7,28,17,.9) 55%, rgba(7,28,17,.78) 100%);
 }
 .intl-partners__inner { position: relative; z-index: 1; }
 .intl-partners .intl-section-head h2 { color: #FFFFFF; }
-.intl-partners .intl-section-head p { color: #C4D2DC; }
+.intl-partners .intl-section-head p { color: #C7DCCF; }
 .intl-partners .btn-luxury-outline {
   background: transparent;
   color: #FFFFFF !important;
@@ -3807,7 +3807,7 @@ body.catalog-open { overflow: hidden; }
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 6px;
   background: rgba(255,255,255,.06);
-  color: #E8F1F5;
+  color: #E8F3EC;
   font-size: .9rem;
   font-weight: 600;
   line-height: 1.45;
@@ -3815,14 +3815,14 @@ body.catalog-open { overflow: hidden; }
 .intl-partners__note {
   max-width: 760px;
   margin-bottom: 24px;
-  color: #C4D2DC;
+  color: #C7DCCF;
   font-size: .95rem;
   line-height: 1.7;
 }
 
 .intl-contact {
   padding: 96px 0;
-  background: #071A2C;
+  background: #071A10;
   color: #FFFFFF;
 }
 .intl-contact__grid {
@@ -3832,7 +3832,7 @@ body.catalog-open { overflow: hidden; }
   gap: clamp(32px, 5vw, 64px);
 }
 .intl-contact h2 { color: #FFFFFF; }
-.intl-contact__copy > p { color: #C4D2DC; margin-top: 16px; }
+.intl-contact__copy > p { color: #C7DCCF; margin-top: 16px; }
 .intl-contact__details {
   margin: 24px 0;
   padding: 20px;
@@ -3848,7 +3848,7 @@ body.catalog-open { overflow: hidden; }
 }
 .intl-contact__details p {
   margin-top: 7px;
-  color: #C4D2DC;
+  color: #C7DCCF;
   font-size: .88rem;
   line-height: 1.55;
 }
@@ -4483,6 +4483,99 @@ body.catalog-open { overflow: hidden; }
   .product-quote-btn { min-height: 44px; padding: 8px 12px; }
   .product-spec-link,
   .industry-card__cta { min-height: 44px; }
+}
+
+/* ============================================================
+   ULTRA-WIDE DISPLAYS (QHD / 4K monitors)
+   A 1536px cap leaves a narrow ribbon of content on screens
+   wider than ~1800px. Widen the layout in tiers, then scale the
+   root font size so rem-based Tailwind type, spacing and gaps
+   grow with the canvas instead of shrinking into the middle.
+   ============================================================ */
+@media (min-width: 1600px) { html { font-size: 17px; } }
+@media (min-width: 2000px) { html { font-size: 18px; } }
+@media (min-width: 2400px) { html { font-size: 19.5px; } }
+@media (min-width: 2800px) { html { font-size: 21px; } }
+
+@media (min-width: 1800px) {
+  :root { --max-w: 1640px; }
+
+  .container { max-width: 1640px !important; }
+  /* Keep deliberately narrow content columns narrow. */
+  .container.max-w-4xl { max-width: 56rem !important; }
+  .container.max-w-5xl { max-width: 68rem !important; }
+  .container.max-w-6xl { max-width: 76rem !important; }
+  .container.max-w-7xl { max-width: 80rem !important; }
+
+  /* Give centred headings and intros more room so they do not wrap
+     awkwardly (for example inside the brand name "Chroma-Ator"). */
+  .max-w-2xl { max-width: 46rem !important; }
+  .max-w-3xl { max-width: 52rem !important; }
+  #app-main h1,
+  #app-main h2,
+  #app-main h3 { text-wrap: balance; }
+
+  /* Header spans the display instead of floating in the middle. */
+  .nav .container {
+    max-width: none !important;
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+
+  /* Hero: use the width, raise the type, trim excess height. */
+  #app-main .home-hero { min-height: clamp(720px, 80vh, 1000px); }
+  .home-hero .hero-content {
+    max-width: 2000px !important;
+    padding-left: 64px;
+    padding-right: 64px;
+  }
+  #app-main .home-hero h1 { font-size: 5rem; }
+  #app-main .home-hero .hero-content > p {
+    font-size: 1.3125rem;
+    max-width: 56rem;
+  }
+  .home-hero .btn-luxury,
+  .home-hero .btn-luxury-outline {
+    padding: 18px 34px;
+    font-size: 1.0625rem;
+  }
+
+  /* More generous vertical rhythm and display type. */
+  .section { padding: 120px 0; }
+  .section-sm { padding: 84px 0; }
+  .section-header { max-width: 780px; }
+  #app-main > section h2 { font-size: 3.25rem; }
+  .t-lead { font-size: 1.3125rem; }
+  .t-h1 { font-size: 3.75rem; }
+  .t-h2 { font-size: 2.9rem; }
+}
+
+@media (min-width: 2400px) {
+  :root { --max-w: 1960px; }
+
+  .container { max-width: 1960px !important; }
+  .container.max-w-4xl { max-width: 56rem !important; }
+  .container.max-w-5xl { max-width: 70rem !important; }
+  .container.max-w-6xl { max-width: 80rem !important; }
+  .container.max-w-7xl { max-width: 80rem !important; }
+
+  /* Give centred headings and intros more room so they do not wrap
+     awkwardly (for example inside the brand name "Chroma-Ator"). */
+  .max-w-2xl { max-width: 46rem !important; }
+  .max-w-3xl { max-width: 54rem !important; }
+
+  .nav .container { padding-left: 64px; padding-right: 64px; }
+
+  .home-hero .hero-content {
+    max-width: 2320px !important;
+    padding-left: 96px;
+    padding-right: 96px;
+  }
+  #app-main .home-hero h1 { font-size: 5.75rem; }
+  #app-main .home-hero .hero-content > p { font-size: 1.375rem; }
+
+  .section { padding: 144px 0; }
+  #app-main > section h2 { font-size: 3.5rem; }
 }
 
 

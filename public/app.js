@@ -136,7 +136,7 @@
     tagline: "Powering a Cleaner, More Efficient Future",
     corporateAddress: "G-85, Preet Vihar, New Delhi - 110092, India",
     corporateMapQuery: "Chroma Power Systems India Private Limited, G-85, Preet Vihar, New Delhi 110092",
-    manufacturingAddress: "F-377, RICO Industrial Growth Centre Extension, Dholpur, Rajasthan, India",
+    manufacturingAddress: "F-377, RIICO Industrial Growth Centre Extension, Dholpur, Rajasthan, India",
     international: {
       company: "CHROMA-ATOR INTERNATIONAL FZ LLC",
       office: "Compass Building - Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates",
@@ -576,7 +576,7 @@
 
           <div class="text-center mt-12">
             <a href="#products" class="btn-luxury-outline">
-              <span>View All ${STATE.products.length} Products &amp; Technical Sheets</span>
+              <span>View All Products &amp; Technical Sheets</span>
               <i data-lucide="layers" class="w-4 h-4"></i>
             </a>
           </div>
@@ -624,22 +624,22 @@
           </div>
           <div class="home-why-grid">
             <article class="home-why-card motion-card" style="--motion-delay:0ms">
-              <span>01 / Experience</span>
+              <span>Experience</span>
               <h3>Industry Experience</h3>
               <p>More than three decades of business experience, with our journey beginning in 1995.</p>
             </article>
             <article class="home-why-card motion-card" style="--motion-delay:60ms">
-              <span>02 / Portfolio</span>
+              <span>Portfolio</span>
               <h3>Product &amp; Equipment Expertise</h3>
               <p>A portfolio spanning power generation and industrial equipment.</p>
             </article>
             <article class="home-why-card motion-card" style="--motion-delay:120ms">
-              <span>03 / Projects</span>
+              <span>Projects</span>
               <h3>Project Capabilities</h3>
               <p>Experience across relevant supply and project activities.</p>
             </article>
             <article class="home-why-card motion-card" style="--motion-delay:180ms">
-              <span>04 / Relationships</span>
+              <span>Relationships</span>
               <h3>Customer Relationships</h3>
               <p>A focus on understanding customer requirements and developing long-term business relationships.</p>
             </article>
@@ -770,13 +770,13 @@
             <p class="text-lg text-muted mt-4 leading-relaxed">Explore our additional range of gas-energy equipment and associated solutions.</p>
           </div>
           <div class="related-grid">
-            <article class="related-card motion-card" style="--motion-delay:0ms"><div class="related-card__bg" style="background-image:url('/images/related/related-gas-engines.jpg?v=2')" aria-hidden="true"></div><span>01</span><h3>Gas Engines</h3><p>Engine solutions for gas-powered applications.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:60ms"><div class="related-card__bg" style="background-image:url('/images/related/related-compressors.jpg?v=2')" aria-hidden="true"></div><span>02</span><h3>Compressors</h3><p>Motor-driven and engine-driven options.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:120ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dispensers.jpg?v=2')" aria-hidden="true"></div><span>03</span><h3>Dispensers</h3><p>Dispensing solutions designed for efficient, reliable and accurate vehicle refuelling at gas stations.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:180ms"><div class="related-card__bg" style="background-image:url('/images/related/related-cascades.jpg?v=2')" aria-hidden="true"></div><span>04</span><h3>Cascades</h3><p>High-pressure gas storage solutions.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:240ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dcu.jpg?v=2')" aria-hidden="true"></div><span>05</span><h3>DCU – Decompression Unit</h3><p>Gas decompression and pressure reduction equipment.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:300ms"><div class="related-card__bg" style="background-image:url('/images/related/related-chromatograph.jpg?v=1')" aria-hidden="true"></div><span>06</span><h3>Gas Chromatograph</h3><p>Online gas composition and quality analysis for accurate, reliable monitoring.</p></article>
-            <article class="related-card motion-card" style="--motion-delay:360ms"><div class="related-card__bg" style="background-image:url('/images/related/related-odorizer.jpg?v=1')" aria-hidden="true"></div><span>07</span><h3>Odorizer</h3><p>Automated odorant injection for safe, standards-compliant gas distribution.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:0ms"><div class="related-card__bg" style="background-image:url('/images/related/related-gas-engines.jpg?v=2')" aria-hidden="true"></div><h3>Gas Engines</h3><p>Engine solutions for gas-powered applications.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:60ms"><div class="related-card__bg" style="background-image:url('/images/related/related-compressors.jpg?v=2')" aria-hidden="true"></div><h3>Compressors</h3><p>Motor-driven and engine-driven options.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:120ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dispensers.jpg?v=2')" aria-hidden="true"></div><h3>Dispensers</h3><p>Dispensing solutions designed for efficient, reliable and accurate vehicle refuelling at gas stations.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:180ms"><div class="related-card__bg" style="background-image:url('/images/related/related-cascades.jpg?v=2')" aria-hidden="true"></div><h3>Cascades</h3><p>High-pressure gas storage solutions.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:240ms"><div class="related-card__bg" style="background-image:url('/images/related/related-dcu.jpg?v=2')" aria-hidden="true"></div><h3>DCU – Decompression Unit</h3><p>Gas decompression and pressure reduction equipment.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:300ms"><div class="related-card__bg" style="background-image:url('/images/related/related-chromatograph.jpg?v=1')" aria-hidden="true"></div><h3>Gas Chromatograph</h3><p>Online gas composition and quality analysis for accurate, reliable monitoring.</p></article>
+            <article class="related-card motion-card" style="--motion-delay:360ms"><div class="related-card__bg" style="background-image:url('/images/related/related-odorizer.jpg?v=1')" aria-hidden="true"></div><h3>Odorizer</h3><p>Automated odorant injection for safe, standards-compliant gas distribution.</p></article>
           </div>
         </div>
       </section>
@@ -956,10 +956,7 @@
 
   // PRODUCTS CATALOG VIEW
   function renderProductsView() {
-    const categories = ['all', 'Power Generation', 'CNG Refuelling', 'Clean Fuels'];
-    const filtered = STATE.productCategory === 'all'
-      ? STATE.products
-      : STATE.products.filter(p => p.group === STATE.productCategory);
+    const filtered = STATE.products;
 
     appContainer.innerHTML = `
       <section class="min-h-screen pt-28 pb-16 bg-obsidian">
@@ -978,19 +975,6 @@
             <p class="text-muted mt-3 text-base">
               Contact our team to discuss product specifications, availability and application requirements.
             </p>
-          </div>
-
-          <!-- Category Filter Tabs -->
-          <div class="flex flex-wrap items-center justify-center gap-3 mb-12">
-            ${categories.map(c => `
-              <button onclick="window.ChromaApp.setProductCategory('${c}')" class="product-filter-btn px-5 py-2 rounded-full text-xs font-mono font-bold transition-all ${
-                STATE.productCategory === c
-                  ? 'bg-gradient-to-r from-emerald to-neon-emerald text-obsidian shadow-[0_0_15px_rgba(0,230,118,0.4)]'
-                  : 'bg-white/5 text-pearl border border-white/10 hover:border-white/30'
-              }">
-                ${c === 'all' ? `All Products (${STATE.products.length})` : c}
-              </button>
-            `).join('')}
           </div>
 
           <!-- Products Grid -->
@@ -1496,14 +1480,14 @@
             <p class="text-lg text-muted mt-5 leading-relaxed">With a journey spanning three decades, Chroma-Ator combines engineering experience, indigenous product development and in-house manufacturing to deliver specialised power generation and gas-energy solutions.</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-experience.jpg')" aria-hidden="true"></div><span>01 / Since 1995</span><h3>Three Decades of Industry Experience</h3><p>Established in 1995, our journey spans generator rentals, diesel gensets and advanced gas-energy technologies.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:60ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-manufacturing.jpg')" aria-hidden="true"></div><span>02 / Manufacturing</span><h3>In-House Manufacturing</h3><p>Our products are manufactured in-house, allowing us to maintain greater control over production, engineering and quality.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:120ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-rnd.jpg')" aria-hidden="true"></div><span>03 / R&amp;D</span><h3>Research &amp; Development</h3><p>We invest in product research, engineering trials and continuous development to create solutions for evolving industry requirements.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:180ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-innovation.jpg')" aria-hidden="true"></div><span>04 / Innovation</span><h3>Indigenous Product Innovation</h3><p>From injector-based Dual Fuel Systems to specialised gas dispensing technologies, we focus on developing our own products and engineering capabilities.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-collaboration.jpg')" aria-hidden="true"></div><span>05 / Collaboration</span><h3>Global Technology Collaborations</h3><p>Our technology collaborations with international organisations have helped strengthen our knowledge and capabilities in gas engine technology.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:60ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-approvals.jpg')" aria-hidden="true"></div><span>06 / Approvals</span><h3>Regulatory Approvals</h3><p>Our applicable products have received PESO approvals, demonstrating our focus on meeting relevant regulatory and safety requirements.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:120ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-portfolio.jpg')" aria-hidden="true"></div><span>07 / Portfolio</span><h3>Diverse Product Portfolio</h3><p>Our capabilities extend across Gas Gensets, DFS, MRU, CDU, Gas Engines, Compressors, Dispensers, Cascades and DCUs.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:180ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-projects.jpg')" aria-hidden="true"></div><span>08 / Projects</span><h3>Project-Based Engineering Experience</h3><p>Our experience in tender-based projects and specialised installations reflects our ability to work with diverse technical and project requirements.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-experience.jpg')" aria-hidden="true"></div><span>Since 1995</span><h3>Three Decades of Industry Experience</h3><p>Established in 1995, our journey spans generator rentals, diesel gensets and advanced gas-energy technologies.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:60ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-manufacturing.jpg')" aria-hidden="true"></div><span>Manufacturing</span><h3>In-House Manufacturing</h3><p>Our products are manufactured in-house, allowing us to maintain greater control over production, engineering and quality.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:120ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-rnd.jpg')" aria-hidden="true"></div><span>R&amp;D</span><h3>Research &amp; Development</h3><p>We invest in product research, engineering trials and continuous development to create solutions for evolving industry requirements.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:180ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-innovation.jpg')" aria-hidden="true"></div><span>Innovation</span><h3>Indigenous Product Innovation</h3><p>From injector-based Dual Fuel Systems to specialised gas dispensing technologies, we focus on developing our own products and engineering capabilities.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-collaboration.jpg')" aria-hidden="true"></div><span>Collaboration</span><h3>Global Technology Collaborations</h3><p>Our technology collaborations with international organisations have helped strengthen our knowledge and capabilities in gas engine technology.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:60ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-approvals.jpg')" aria-hidden="true"></div><span>Approvals</span><h3>Regulatory Approvals</h3><p>Our applicable products have received PESO approvals, demonstrating our focus on meeting relevant regulatory and safety requirements.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:120ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-portfolio.jpg')" aria-hidden="true"></div><span>Portfolio</span><h3>Diverse Product Portfolio</h3><p>Our capabilities extend across Gas Gensets, DFS, MRU, CDU, Gas Engines, Compressors, Dispensers, Cascades and DCUs.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:180ms"><div class="purpose-item__bg" style="background-image:url('/images/why/why-projects.jpg')" aria-hidden="true"></div><span>Projects</span><h3>Project-Based Engineering Experience</h3><p>Our experience in tender-based projects and specialised installations reflects our ability to work with diverse technical and project requirements.</p></article>
           </div>
           <aside class="why-closing motion-card">
             <h3>More Than Manufacturing. We Engineer Possibilities.</h3>
@@ -1519,9 +1503,9 @@
             <h2 class="text-[1.75rem] sm:text-[2.75rem] font-extrabold text-pearl tracking-tight mt-4">Engineering for the long run.</h2>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/vision-sustainable-energy.jpg')" aria-hidden="true"></div><span>01 / Vision</span><h3>Our Vision</h3><p>To develop as a trusted industrial solutions partner across power generation and energy-related sectors.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:80ms"><div class="purpose-item__bg" style="background-image:url('/images/mission-green-manufacturing.jpg')" aria-hidden="true"></div><span>02 / Mission</span><h3>Our Mission</h3><p>To understand customer requirements and deliver appropriate equipment and project solutions through engineering knowledge, responsible sourcing and business partnerships.</p></article>
-            <article class="purpose-item motion-card" style="--motion-delay:160ms"><div class="purpose-item__bg" style="background-image:url('/images/approach-client-partnership.jpg')" aria-hidden="true"></div><span>03 / Values</span><h3>Our Values</h3><p>Integrity, customer commitment, continuous improvement and responsible business practices.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:0ms"><div class="purpose-item__bg" style="background-image:url('/images/vision-sustainable-energy.jpg')" aria-hidden="true"></div><span>Vision</span><h3>Our Vision</h3><p>To develop as a trusted industrial solutions partner across power generation and energy-related sectors.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:80ms"><div class="purpose-item__bg" style="background-image:url('/images/mission-green-manufacturing.jpg')" aria-hidden="true"></div><span>Mission</span><h3>Our Mission</h3><p>To understand customer requirements and deliver appropriate equipment and project solutions through engineering knowledge, responsible sourcing and business partnerships.</p></article>
+            <article class="purpose-item motion-card" style="--motion-delay:160ms"><div class="purpose-item__bg" style="background-image:url('/images/approach-client-partnership.jpg')" aria-hidden="true"></div><span>Values</span><h3>Our Values</h3><p>Integrity, customer commitment, continuous improvement and responsible business practices.</p></article>
           </div>
         </div>
       </section>
@@ -1605,7 +1589,6 @@
               <article class="intl-product-card">
                 <div class="intl-media intl-media--product"><img src="/images/intl-gas-genset.jpg" alt="Chroma-Ator gas genset" loading="lazy" /></div>
                 <div class="intl-product-card__body">
-                  <span>01</span>
                   <h4>Gas Gensets</h4>
                   <p>Gas-powered generator solutions for industrial, commercial and infrastructure power requirements.</p>
                 </div>
@@ -1613,7 +1596,6 @@
               <article class="intl-product-card">
                 <div class="intl-media intl-media--product"><img src="/images/intl-dfs.jpg" alt="Chroma-Ator dual fuel system" loading="lazy" /></div>
                 <div class="intl-product-card__body">
-                  <span>02</span>
                   <h4>Dual Fuel Systems (DFS)</h4>
                   <p>Systems designed to operate compatible diesel engines using diesel and gaseous fuel simultaneously.</p>
                 </div>
@@ -1621,7 +1603,6 @@
               <article class="intl-product-card">
                 <div class="intl-media intl-media--product"><img src="/images/intl-mru.jpg" alt="Chroma-Ator mobile refuelling unit truck" loading="lazy" /></div>
                 <div class="intl-product-card__body">
-                  <span>03</span>
                   <h4>Mobile Refuelling Units (MRU)</h4>
                   <p>Mobile gas refuelling solutions available in motor-driven and engine-driven configurations.</p>
                 </div>
@@ -1629,7 +1610,6 @@
               <article class="intl-product-card">
                 <div class="intl-media intl-media--product"><img src="/images/cdu-unit.jpg" alt="Chroma-Ator composite dispensing unit" loading="lazy" /></div>
                 <div class="intl-product-card__body">
-                  <span>04</span>
                   <h4>Composite Dispensing Units (CDU)</h4>
                   <p>Composite-based gas dispensing solutions for fixed and specialised applications.</p>
                 </div>
@@ -2004,7 +1984,6 @@
               <article class="industry-card motion-card" style="--motion-delay:${index * 60}ms">
                 <div class="industry-card__bg" style="background-image:url('${item.image || ''}')" aria-hidden="true"></div>
                 <div class="industry-card__top">
-                  <span class="industry-card__num">${String(index + 1).padStart(2, '0')}</span>
                   <h3>${item.title}</h3>
                 </div>
                 <p class="industry-card__desc">${item.desc}</p>

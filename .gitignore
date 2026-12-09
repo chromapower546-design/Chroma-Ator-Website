@@ -1,8 +1,6 @@
 .env
-.env.local
-.env.*.local
 node_modules/
+uploads/
 Thumbs.db
 .DS_Store
-npm-debug.log*
-*.log
+data/*
