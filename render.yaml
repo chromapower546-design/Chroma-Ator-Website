@@ -1,0 +1,57 @@
+# Render Blueprint for the Chroma-Ator public website.
+#
+# Apply it with "New +" → "Blueprint" in the Render dashboard, or run
+# `render blueprint launch` from this repository. Secret values are marked
+# `sync: false`, so Render asks for them once and stores them securely.
+#
+# The admin portal is intentionally not declared here. Keep it on a trusted
+# machine (see README → "Deploy to Render") or add a second private service
+# with ADMIN_HOST=0.0.0.0 if you really need it online.
+
+services:
+  - type: web
+    name: chroma-ator-website
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "20.19.0"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+
+      # MongoDB Atlas connection string (mongodb+srv://...).
+      - key: MONGODB_URI
+        sync: false
+
+      # Outgoing mail. Use the provider that owns the chroma-ator.com mailboxes
+      # (Microsoft 365: smtp.office365.com, port 587) for reliable delivery.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+      # Notification recipients.
+      - key: SALES_EMAIL
+        sync: false
+      - key: INTERNATIONAL_EMAIL
+        sync: false
+      - key: SERVICE_EMAIL
+        sync: false
+      - key: APPLICATION_EMAIL
+        sync: false
+      - key: NOTIFY_EMAIL
+        sync: false

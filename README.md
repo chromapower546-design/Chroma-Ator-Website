@@ -369,6 +369,101 @@ The project has no frontend build step. Express serves the files in `public/` di
 
 `npm run seed` is safe to rerun in production: it only inserts missing catalog content and never deletes or overwrites records.
 
+## Deploy to Render
+
+The repository includes a `render.yaml` blueprint for the public website. The admin portal is not deployed by default; run it on a trusted machine and connect to the same database (see step 9).
+
+### 1. Prepare MongoDB Atlas
+
+Render connects from public egress IPs that change, so the Atlas allowlist must include them.
+
+1. Sign in to [MongoDB Atlas](https://cloud.mongodb.com) and open your project.
+2. Go to **Network Access** → **Add IP Address**.
+3. Add `0.0.0.0/0` (allow from anywhere) for the simplest setup, or add the [Render outbound IP ranges](https://render.com/docs/static-outbound-ip-addresses) for your service's region. Render's free plan uses shared egress addresses, so `0.0.0.0/0` is usually required.
+4. Confirm the database user in **Database Access** has read/write access to the `chroma-ator` database.
+5. Copy the connection string from **Database** → **Connect** → **Drivers**. It looks like `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/chroma-ator`.
+
+> A connection error in the Render logs that mentions "IP that isn't whitelisted" means step 3 is incomplete. Fix the allowlist, then choose **Manual Deploy → Deploy latest commit** to restart.
+
+### 2. Push the repository
+
+Render deploys from a Git remote. Make sure the latest commits are on the branch Render will track (usually `main`):
+
+```bash
+git push origin main
+```
+
+### 3. Create the web service
+
+1. In the [Render dashboard](https://dashboard.render.com), choose **New +** → **Web Service**.
+2. Connect the GitHub (or GitLab) repository that contains this project.
+3. Fill in:
+   - **Name:** `chroma-ator-website`
+   - **Region:** the region closest to your customers (for example Singapore or Frankfurt)
+   - **Branch:** `main`
+   - **Runtime:** Node
+   - **Build Command:** `npm ci`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+   - **Instance Type:** Free (upgrade to a paid instance for SMTP, see step 7)
+4. Choose **Create Web Service**.
+
+Alternatively, use the blueprint: **New +** → **Blueprint**, select the repository, and Render reads `render.yaml` automatically.
+
+### 4. Add environment variables
+
+In **Environment** → **Add Environment Variable**, add at least:
+
+| Key | Value |
+| --- | --- |
+| `MONGODB_URI` | Atlas connection string from step 1 |
+| `SMTP_HOST` | `smtp.office365.com` (or your provider) |
+| `SMTP_PORT` | `587` |
+| `SMTP_SECURE` | `false` |
+| `SMTP_USER` | Mailbox login |
+| `SMTP_PASS` | Mailbox password or app password |
+| `SMTP_FROM` | `contact@chroma-ator.com` |
+| `SALES_EMAIL` | `sales@chroma-ator.com` |
+| `SERVICE_EMAIL` | `services@chroma-ator.com` |
+| `INTERNATIONAL_EMAIL` | `parushi@chroma-ator.com` |
+| `APPLICATION_EMAIL` | `sales@chroma-ator.com` |
+
+`PORT` is injected by Render; do not set it. `TRUST_PROXY=1` is already in `render.yaml` for Render's load balancer. Save the variables; Render redeploys automatically.
+
+### 5. Verify the deployment
+
+1. Open the service URL and confirm the home page, products, projects, careers, and contact pages load.
+2. Open `https://<your-service>.onrender.com/api/health`. It should return `{"success":true,"status":"ok","database":"connected"}`.
+3. Submit a test enquiry and confirm it appears in the admin portal and that notification email is delivered.
+4. Check **Logs** for `MongoDB connected`, `Content seeded`, and the mail routing summary.
+
+### 6. Custom domain and HTTPS
+
+1. In the service, open **Settings** → **Custom Domains** → **Add Custom Domain** and enter `chroma-ator.com` (and `www` if required).
+2. Create the DNS records Render shows at your domain registrar.
+3. Keep **Automatic HTTPS** enabled; Render issues and renews the certificate.
+4. Add the Render domain to `Content-Security-Policy` only if you add third-party embeds; the current policy already allows the fonts and Tailwind CDN.
+
+### 7. Outgoing email on Render
+
+Render blocks outbound SMTP ports `25`, `465`, and `587` on the free plan (`25` is blocked on every plan). Symptoms are saved enquiries with `notificationSent: false` and a timeout in the logs.
+
+- Recommended: upgrade the service to a paid instance, then use `smtp.office365.com:587`.
+- Alternative: use an SMTP relay that accepts port `2525` and set `SMTP_PORT=2525`.
+- The submission is always stored in MongoDB even when email fails, so no enquiry is lost.
+
+### 8. Free-plan behaviour
+
+Free web services sleep after inactivity and take about a minute to wake. They also restart on every deploy. The app handles `SIGTERM` and closes MongoDB cleanly, so requests in flight finish before the process exits.
+
+### 9. Admin portal (optional)
+
+The admin portal is deliberately loopback-only by default. To use it while the public site is on Render:
+
+1. Run it locally against the same Atlas database: set `MONGODB_URI` in your local `.env` and run `npm run start:admin`.
+2. Open `http://127.0.0.1:5001` and sign in.
+3. If you must host it, deploy a second Render service with start command `npm run start:admin` and set `ADMIN_HOST=0.0.0.0`. On Render the admin server detects the platform and listens on `$PORT`. Protect it with a strong `ADMIN_PASSWORD`, a unique `ADMIN_SECRET` of 32+ characters, and HTTPS; consider restricting access with Render's IP allowlist.
+
 ### If old data was previously committed
 
 Earlier versions of this repository tracked `data/db.json` and a `db.js` seed script containing an admin password and sample customer data. Removing them from the working tree is not enough if that history was published:

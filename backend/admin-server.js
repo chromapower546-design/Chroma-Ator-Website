@@ -1,11 +1,14 @@
 /**
  * Chroma-Ator — ADMIN SERVER (MongoDB)
- * Binds to 127.0.0.1:5001 — never expose this port publicly.
+ * Binds to 127.0.0.1:5001 by default — never expose this port publicly.
+ * Set ADMIN_HOST=0.0.0.0 to bind publicly (for example on Render, where the
+ * process is detected automatically and listens on $PORT).
  *
  * Required .env:
  *   MONGODB_URI=mongodb://...        (or uses local default)
  *   ADMIN_SECRET=<32+ characters>    (required; also signs session tokens)
  *   ADMIN_PORT=5001                  (optional)
+ *   ADMIN_HOST=127.0.0.1             (optional)
  *   ADMIN_SESSION_HOURS=12           (optional)
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
@@ -35,7 +38,11 @@ const {
 } = require('./lib/validation');
 
 const app          = express();
-const ADMIN_PORT   = Number(process.env.ADMIN_PORT || 5001);
+const IS_RENDER    = process.env.RENDER === 'true' || Boolean(process.env.RENDER_SERVICE_ID);
+const ADMIN_PORT   = Number(
+  (IS_RENDER && process.env.PORT) || process.env.ADMIN_PORT || 5001
+);
+const ADMIN_HOST   = process.env.ADMIN_HOST || (IS_RENDER ? '0.0.0.0' : '127.0.0.1');
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 const SESSION_HOURS = Number(process.env.ADMIN_SESSION_HOURS || 12);
 const SESSION_TTL_MS = SESSION_HOURS * 60 * 60 * 1000;
@@ -405,11 +412,14 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 (async () => {
   await connectDB();
-  httpServer = app.listen(ADMIN_PORT, '127.0.0.1', () => {
+  httpServer = app.listen(ADMIN_PORT, ADMIN_HOST, () => {
+    const scope = ADMIN_HOST === '127.0.0.1' || ADMIN_HOST === 'localhost'
+      ? 'local only'
+      : `bound to ${ADMIN_HOST}`;
     console.log('');
     console.log('  ╔══════════════════════════════════════════════╗');
     console.log(`  ║  CHROMA-ATOR ADMIN PANEL (MongoDB)           ║`);
-    console.log(`  ║  http://localhost:${ADMIN_PORT}  (local only)       ║`);
+    console.log(`  ║  http://localhost:${ADMIN_PORT}  (${scope})`);
     console.log('  ╚══════════════════════════════════════════════╝');
     console.log('');
   });
