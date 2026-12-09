@@ -4393,3 +4393,96 @@ body.catalog-open { overflow: hidden; }
   .factory-gallery__note { text-align: left; }
 }
 
+/* ============================================================
+   CONTACT FORM BASELINE
+   The inline utility classes in the contact view are tuned for
+   dense cards; lift them to a readable size on every viewport.
+   ============================================================ */
+#contact-page-form input:not([type="hidden"]),
+#contact-page-form select,
+#contact-page-form textarea {
+  font-size: 0.9375rem;
+  min-height: 44px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+#contact-page-form textarea { min-height: 120px; }
+
+/* ============================================================
+   MOBILE TOUCH TARGETS & FORM ERGONOMICS
+   Keeps controls comfortably tappable and stops iOS Safari
+   from zooming the viewport when a field receives focus.
+   ============================================================ */
+@media (max-width: 768px) {
+  .field input,
+  .field select,
+  .field textarea,
+  .intl-form input,
+  .intl-form select,
+  .intl-form textarea,
+  #contact-page-form input:not([type="hidden"]),
+  #contact-page-form select,
+  #contact-page-form textarea {
+    font-size: 16px;
+    min-height: 48px;
+  }
+
+  .field textarea,
+  .intl-form textarea,
+  #contact-page-form textarea {
+    min-height: 112px;
+  }
+
+  #contact-page-form input[type="file"],
+  .field input[type="file"] {
+    min-height: 48px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* Comfortable, consistent tap targets for actions */
+  .btn,
+  .btn-sm,
+  form .btn,
+  #contact-page-form button[type="submit"] {
+    min-height: 48px;
+  }
+
+  .nav__drawer a,
+  .nav__drawer-theme,
+  .nav__drawer-group-toggle {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+
+  .nav__drawer a { padding: 12px 0; }
+
+  .modal-header__close,
+  .catalog-toolbar__close,
+  .catalog-nav-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* The desktop link bar gives way to the hamburger up to 1024px, so keep
+   the menu button a full-size tap target across that whole range. */
+@media (max-width: 1024px) {
+  .nav__hamburger {
+    min-width: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px;
+  }
+
+  .product-filter-btn { min-height: 44px; }
+  .product-quote-btn { min-height: 44px; padding: 8px 12px; }
+  .product-spec-link,
+  .industry-card__cta { min-height: 44px; }
+}
+
+

@@ -471,7 +471,7 @@
           </div>
 
           <!-- Main Heading -->
-          <h1 class="text-[2.125rem] sm:text-[3.5rem] md:text-[4.25rem] font-extrabold tracking-tight text-pearl leading-[1.08] mb-6 max-w-5xl">
+          <h1 class="text-[2.125rem] sm:text-[3rem] md:text-[3.5rem] lg:text-[4.25rem] font-extrabold tracking-tight text-pearl leading-[1.08] mb-6 max-w-5xl">
             Powering a Cleaner.<br />
             <span class="home-hero-highlight">
               More Efficient Future.
@@ -561,11 +561,11 @@
                     <p class="text-sm text-muted mt-3 line-clamp-3 leading-relaxed">${p.description}</p>
                   </div>
                   <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                    <a href="#product/${p.slug}" onclick="event.preventDefault();window.ChromaApp.openCatalog('${p.slug}')" class="text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
+                    <a href="#product/${p.slug}" onclick="event.preventDefault();window.ChromaApp.openCatalog('${p.slug}')" class="product-spec-link text-sm font-semibold text-neon-emerald hover:underline flex items-center gap-1.5">
                       <span>View Specifications</span>
                       <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </a>
-                    <button onclick="window.ChromaApp.openQuoteModal('${p.name}')" class="text-xs font-mono text-muted hover:text-pearl px-2.5 py-1 rounded bg-white/5 border border-white/10 hover:border-neon-emerald">
+                    <button onclick="window.ChromaApp.openQuoteModal('${p.name}')" class="product-quote-btn text-xs font-mono text-muted hover:text-pearl px-2.5 py-1 rounded bg-white/5 border border-white/10 hover:border-neon-emerald">
                       Quote
                     </button>
                   </div>
@@ -983,7 +983,7 @@
           <!-- Category Filter Tabs -->
           <div class="flex flex-wrap items-center justify-center gap-3 mb-12">
             ${categories.map(c => `
-              <button onclick="window.ChromaApp.setProductCategory('${c}')" class="px-5 py-2 rounded-full text-xs font-mono font-bold transition-all ${
+              <button onclick="window.ChromaApp.setProductCategory('${c}')" class="product-filter-btn px-5 py-2 rounded-full text-xs font-mono font-bold transition-all ${
                 STATE.productCategory === c
                   ? 'bg-gradient-to-r from-emerald to-neon-emerald text-obsidian shadow-[0_0_15px_rgba(0,230,118,0.4)]'
                   : 'bg-white/5 text-pearl border border-white/10 hover:border-white/30'
