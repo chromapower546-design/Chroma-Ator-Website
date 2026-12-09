@@ -262,6 +262,10 @@ MongoDB collections are defined in `backend/db/models.js`:
 
 Resume bytes are embedded in the application document. Resumes larger than 5 MB are rejected, staying well below MongoDB's 16 MB document limit. Back up MongoDB as a single unit; there is no separate upload volume to manage.
 
+### Resumes from before the migration
+
+Earlier builds wrote resumes to a local `uploads/` directory. That directory is no longer created or read, and its contents were never part of the repository. Applications created before the migration therefore have no retrievable resume: the admin portal shows a resume button only when `hasResume` is set, and the download endpoint returns `404` otherwise. New applications store the file bytes in MongoDB, so this applies only to historical records. Old resume files cannot be reconstructed from the database.
+
 ### Admin portal access
 
 Start the admin server with `npm run start:admin`. It listens only on `127.0.0.1`, so it is not reachable from other machines by default. For remote administration, use an SSH tunnel or VPN rather than exposing the admin port publicly:
@@ -345,6 +349,8 @@ Common provider settings:
 
 Most providers require `SMTP_USER` to match `SMTP_FROM`, or require the domain to be verified before you can send as `contact@chroma-ator.com`. If the provider rejects the sender, the submission is still saved in the admin portal and `notificationSent` is `false`.
 
+> **Match the SMTP provider to the mailbox that owns the domain.** For this deployment the `chroma-ator.com` mailboxes are hosted on Microsoft 365, so the reliable choice for `SMTP_FROM=contact@chroma-ator.com` is `smtp.office365.com` on port `587` (with SMTP AUTH enabled for the mailbox). A personal Gmail account can only send as `contact@chroma-ator.com` after that address is verified under “Send mail as”, and Google may still rewrite the sender. If notification mail must go through Gmail, set `SMTP_FROM` to the Gmail address and accept that replies route to that inbox, or use a transactional relay with the domain verified.
+
 Notifications are best-effort. If SMTP delivery fails, the submission remains available in the admin portal, the API returns `notificationSent: false`, the website tells the visitor to contact the routed team, and the server logs the failure.
 
 ## Deployment Notes
@@ -381,6 +387,7 @@ Earlier versions of this repository tracked `data/db.json` and a `db.js` seed sc
 | Admin sign-in is rate-limited | Five failed attempts per 15 minutes are allowed per IP. Wait for the window to reset or restart the admin server. |
 | Admin session expires quickly | Adjust `ADMIN_SESSION_HOURS`; changing `ADMIN_SECRET` invalidates all sessions immediately. |
 | Emails are not delivered | Verify SMTP host, port, credentials, and TLS mode. The submission is still saved in the admin portal. |
+| Provider rejects the sender or mail lands in spam | `SMTP_FROM` is not authorised by the SMTP account. Use the provider that hosts the domain's mailboxes (Microsoft 365 for `chroma-ator.com`), or verify the From address, and publish SPF, DKIM, and DMARC. |
 | `EADDRINUSE` | Another process is using `PORT` or `ADMIN_PORT`; change the value in `.env`. |
 | 3D studio does not render | The product photo fallback is shown when WebGL is unavailable. Check browser hardware acceleration and console errors. |
 | Jobs do not appear on the careers page | Only jobs with `status: "open"` are returned by `GET /api/jobs`. Manage statuses in the admin portal. |
