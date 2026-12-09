@@ -416,10 +416,14 @@ process.on('SIGINT', () => shutdown('SIGINT'));
     const scope = ADMIN_HOST === '127.0.0.1' || ADMIN_HOST === 'localhost'
       ? 'local only'
       : `bound to ${ADMIN_HOST}`;
+    const addressLine = `  http://localhost:${ADMIN_PORT}  (${scope})`;
+    const boxedAddress = addressLine.length >= 46
+      ? addressLine.slice(0, 46)
+      : addressLine + ' '.repeat(46 - addressLine.length);
     console.log('');
     console.log('  ╔══════════════════════════════════════════════╗');
     console.log(`  ║  CHROMA-ATOR ADMIN PANEL (MongoDB)           ║`);
-    console.log(`  ║  http://localhost:${ADMIN_PORT}  (${scope})`);
+    console.log(`  ║${boxedAddress}║`);
     console.log('  ╚══════════════════════════════════════════════╝');
     console.log('');
   });
