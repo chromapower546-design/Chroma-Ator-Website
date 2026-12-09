@@ -155,7 +155,8 @@
       email: "services@chroma-ator.com"
     },
     emails: ["sales@chroma-ator.com", "parushi@chroma-ator.com"],
-    phones: ["+91 9811194542", "+91 9350679446", "+971 585996045", "+91 9811404342"]
+    phones: ["+91 9811194542", "+91 9350679446", "+971 585996045", "+91 9811404342"],
+    linkedin: "https://www.linkedin.com/company/chroma-ator/"
   };
 
   const contactPhone = phone => `<a href="tel:${String(phone).replace(/[^\d+]/g, '')}">${phone}</a>`;
@@ -2360,6 +2361,17 @@
                   </p>
                   <p class="text-xs font-mono mt-1">
                     <a href="mailto:${CONTACT.international.email}" class="text-pearl hover:text-neon-emerald transition-colors">${CONTACT.international.email}</a>
+                  </p>
+                </div>
+
+                <div class="pt-6 border-t border-white/10">
+                  <div class="text-[11px] font-mono text-neon-emerald uppercase tracking-wider">Connect</div>
+                  <p class="text-xs font-mono mt-2">
+                    <a href="${CONTACT.linkedin}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-pearl hover:text-neon-emerald transition-colors">
+                      <i data-lucide="linkedin" class="w-4 h-4"></i>
+                      <span>LinkedIn  ·  Chroma-Ator</span>
+                      <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
                   </p>
                 </div>
               </div>

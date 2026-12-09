@@ -4486,31 +4486,30 @@ body.catalog-open { overflow: hidden; }
 }
 
 /* ============================================================
-   ULTRA-WIDE DISPLAYS (QHD / 4K monitors)
+   ULTRA-WIDE DISPLAYS (2560x1664 / QHD+ / 4K monitors)
    A 1536px cap leaves a narrow ribbon of content on screens
-   wider than ~1800px. Widen the layout in tiers, then scale the
-   root font size so rem-based Tailwind type, spacing and gaps
-   grow with the canvas instead of shrinking into the middle.
+   wider than ~1800px. Widen the layout in tiers, scale the
+   root font size moderately so rem-based type and spacing
+   grow proportionally without double-scaling headings, and
+   align hero/grid proportions for 2560x1664 (16:10) canvases.
    ============================================================ */
-@media (min-width: 1600px) { html { font-size: 17px; } }
-@media (min-width: 2000px) { html { font-size: 18px; } }
-@media (min-width: 2400px) { html { font-size: 19.5px; } }
-@media (min-width: 2800px) { html { font-size: 21px; } }
+@media (min-width: 1600px) { html { font-size: 16.5px; } }
+@media (min-width: 2000px) { html { font-size: 17.5px; } }
+@media (min-width: 2400px) { html { font-size: 18.5px; } }
+@media (min-width: 2800px) { html { font-size: 19.5px; } }
 
 @media (min-width: 1800px) {
-  :root { --max-w: 1640px; }
+  :root { --max-w: 1680px; }
 
-  .container { max-width: 1640px !important; }
-  /* Keep deliberately narrow content columns narrow. */
+  .container { max-width: 1680px !important; }
+  /* Keep deliberately narrow content columns readable. */
   .container.max-w-4xl { max-width: 56rem !important; }
   .container.max-w-5xl { max-width: 68rem !important; }
-  .container.max-w-6xl { max-width: 76rem !important; }
-  .container.max-w-7xl { max-width: 80rem !important; }
+  .container.max-w-6xl { max-width: 78rem !important; }
+  .container.max-w-7xl { max-width: 86rem !important; }
 
-  /* Give centred headings and intros more room so they do not wrap
-     awkwardly (for example inside the brand name "Chroma-Ator"). */
   .max-w-2xl { max-width: 46rem !important; }
-  .max-w-3xl { max-width: 52rem !important; }
+  .max-w-3xl { max-width: 54rem !important; }
   #app-main h1,
   #app-main h2,
   #app-main h3 { text-wrap: balance; }
@@ -4522,60 +4521,85 @@ body.catalog-open { overflow: hidden; }
     padding-right: 48px;
   }
 
-  /* Hero: use the width, raise the type, trim excess height. */
-  #app-main .home-hero { min-height: clamp(720px, 80vh, 1000px); }
+  /* Hero: align left edge with .container and balance vertical height. */
+  #app-main .home-hero { min-height: clamp(720px, 72vh, 1020px); }
   .home-hero .hero-content {
-    max-width: 2000px !important;
-    padding-left: 64px;
-    padding-right: 64px;
+    max-width: var(--max-w) !important;
+    padding-left: 24px;
+    padding-right: 24px;
   }
-  #app-main .home-hero h1 { font-size: 5rem; }
+  #app-main .home-hero h1 { font-size: 4.5rem; }
   #app-main .home-hero .hero-content > p {
-    font-size: 1.3125rem;
-    max-width: 56rem;
+    font-size: 1.25rem;
+    max-width: 52rem;
   }
   .home-hero .btn-luxury,
   .home-hero .btn-luxury-outline {
-    padding: 18px 34px;
-    font-size: 1.0625rem;
+    padding: 16px 30px;
+    font-size: 1rem;
+  }
+
+  /* Use 4 columns for the 4 Why Chroma-Ator cards on wide screens. */
+  .home-why-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
   }
 
   /* More generous vertical rhythm and display type. */
-  .section { padding: 120px 0; }
-  .section-sm { padding: 84px 0; }
-  .section-header { max-width: 780px; }
-  #app-main > section h2 { font-size: 3.25rem; }
-  .t-lead { font-size: 1.3125rem; }
-  .t-h1 { font-size: 3.75rem; }
-  .t-h2 { font-size: 2.9rem; }
+  .section { padding: 112px 0; }
+  .section-sm { padding: 80px 0; }
+  .section-header { max-width: 800px; }
+  #app-main > section h2 { font-size: 2.75rem; }
+  .t-lead { font-size: 1.25rem; }
+  .t-h1 { font-size: 3.5rem; }
+  .t-h2 { font-size: 2.65rem; }
+}
+
+@media (min-width: 2000px) {
+  .industry-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .modal-container { max-width: 720px; }
 }
 
 @media (min-width: 2400px) {
-  :root { --max-w: 1960px; }
+  :root { --max-w: 2080px; }
 
-  .container { max-width: 1960px !important; }
-  .container.max-w-4xl { max-width: 56rem !important; }
-  .container.max-w-5xl { max-width: 70rem !important; }
-  .container.max-w-6xl { max-width: 80rem !important; }
-  .container.max-w-7xl { max-width: 80rem !important; }
+  .container { max-width: 2080px !important; }
+  .container.max-w-4xl { max-width: 58rem !important; }
+  .container.max-w-5xl { max-width: 72rem !important; }
+  .container.max-w-6xl { max-width: 84rem !important; }
+  .container.max-w-7xl { max-width: 94rem !important; }
 
-  /* Give centred headings and intros more room so they do not wrap
-     awkwardly (for example inside the brand name "Chroma-Ator"). */
-  .max-w-2xl { max-width: 46rem !important; }
-  .max-w-3xl { max-width: 54rem !important; }
+  .max-w-2xl { max-width: 48rem !important; }
+  .max-w-3xl { max-width: 58rem !important; }
 
-  .nav .container { padding-left: 64px; padding-right: 64px; }
-
-  .home-hero .hero-content {
-    max-width: 2320px !important;
-    padding-left: 96px;
-    padding-right: 96px;
+  .nav .container {
+    padding-left: 64px;
+    padding-right: 64px;
   }
-  #app-main .home-hero h1 { font-size: 5.75rem; }
-  #app-main .home-hero .hero-content > p { font-size: 1.375rem; }
 
-  .section { padding: 144px 0; }
-  #app-main > section h2 { font-size: 3.5rem; }
+  /* 2560x1664 (16:10): keep hero commanding while keeping certifications & marquee visible. */
+  #app-main .home-hero { min-height: clamp(760px, 66vh, 1080px); }
+  .home-hero .hero-content {
+    max-width: var(--max-w) !important;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  #app-main .home-hero h1 { font-size: 4.75rem; }
+  #app-main .home-hero .hero-content > p {
+    font-size: 1.28rem;
+    max-width: 56rem;
+  }
+
+  .section { padding: 128px 0; }
+  #app-main > section h2 { font-size: 2.9rem; }
+
+  /* Scale interactive globe and international copy containers proportionally. */
+  .intl-globe .globe-stage,
+  .globe-home-section .globe-stage { max-width: 560px; }
+  .intl-section-head { max-width: 840px; }
+  .intl-partners__note { max-width: 860px; }
+  .footer__grid { gap: 56px; }
 }
-
-
