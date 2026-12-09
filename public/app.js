@@ -464,7 +464,7 @@
              style="background-image: url('/images/genset-installation.jpg')"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/75 to-transparent z-0"></div>
 
-         <div class="hero-content container mx-auto px-6 relative z-10 text-left max-w-[1240px]">
+         <div class="hero-content container mx-auto px-6 relative z-10 text-left">
           <!-- Status Pill -->
         <div class="home-hero-status inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 backdrop-blur-md mb-8">
             <span class="w-2.5 h-2.5 rounded-full bg-neon-emerald shadow-[0_0_10px_#00e676]"></span>
