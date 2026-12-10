@@ -129,6 +129,67 @@
     });
   }
 
+  let homeParallaxCleanup = null;
+
+  function setupHomeParallax() {
+    if (homeParallaxCleanup) {
+      homeParallaxCleanup();
+      homeParallaxCleanup = null;
+    }
+
+    const targets = [...appContainer.querySelectorAll('[data-parallax]')];
+    if (!targets.length) return;
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) {
+      targets.forEach(el => el.style.setProperty('--parallax-y', '0px'));
+      return;
+    }
+
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 900;
+      const mobileFactor = window.innerWidth < 768 ? 0.45 : 1;
+
+      targets.forEach(el => {
+        const speed = parseFloat(el.dataset.parallax || '0') * mobileFactor;
+        const mode = el.dataset.parallaxMode || 'center';
+        const anchor = el.closest('section') || el.parentElement || el;
+        const rect = anchor.getBoundingClientRect();
+
+        if (rect.bottom < -160 || rect.top > vh + 160) return;
+
+        let offset = 0;
+        if (mode === 'hero') {
+          offset = Math.max(0, -rect.top) * speed;
+        } else {
+          const sectionCenter = rect.top + rect.height / 2;
+          offset = (vh / 2 - sectionCenter) * speed;
+        }
+
+        const maxShift = parseFloat(el.dataset.parallaxMax || '120');
+        const clamped = Math.max(-maxShift, Math.min(maxShift, offset));
+        el.style.setProperty('--parallax-y', `${clamped.toFixed(2)}px`);
+      });
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    homeParallaxCleanup = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }
+
   // Contact Info
   const CONTACT = {
     brand: "Chroma-Ator",
@@ -424,6 +485,7 @@
       case 'product':
         renderProductsView();
         setupScrollReveals();
+    setupHomeParallax();
         if (window.lucide) window.lucide.createIcons();
         setTimeout(() => openCatalog(param), 50);
         break;
@@ -481,11 +543,12 @@
       <!-- Hero Section -->
       <section class="home-hero relative min-h-[92vh] flex items-center justify-center overflow-hidden pt-24 pb-16 bg-obsidian">
          <!-- Light industrial backdrop with a soft readability wash -->
-        <div class="absolute inset-0 z-0 opacity-25 bg-cover bg-center mix-blend-luminosity scale-105 transition-transform duration-1000"
+        <div class="home-hero__bg absolute inset-0 z-0 opacity-25 bg-cover bg-center mix-blend-luminosity"
+             data-parallax="0.32" data-parallax-mode="hero" data-parallax-max="180"
              style="background-image: url('/images/genset-installation.jpg')"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/75 to-transparent z-0"></div>
 
-         <div class="hero-content container mx-auto px-6 relative z-10 text-left">
+         <div class="hero-content container mx-auto px-6 relative z-10 text-left" data-parallax="-0.1" data-parallax-mode="hero" data-parallax-max="70">
           <!-- Status Pill -->
         <div class="home-hero-status inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 backdrop-blur-md mb-8">
             <span class="w-2.5 h-2.5 rounded-full bg-neon-emerald shadow-[0_0_10px_#00e676]"></span>
@@ -611,7 +674,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
             <div class="lg:col-span-5">
               <figure class="home-about__figure">
-                <img src="/images/about-factory-01.jpg" alt="Chroma-Ator manufacturing facility" loading="lazy" />
+                <img src="/images/about-factory-01.jpg" alt="Chroma-Ator manufacturing facility" loading="lazy" data-parallax="0.12" data-parallax-max="44" />
               </figure>
             </div>
             <div class="lg:col-span-7">
@@ -696,7 +759,7 @@
 
             <!-- Canvas Globe Display -->
             <div class="lg:col-span-6 flex flex-col items-center justify-center">
-              <div class="globe-stage relative w-full max-w-[480px] aspect-square">
+              <div class="globe-stage relative w-full max-w-[480px] aspect-square" data-parallax="-0.06" data-parallax-max="36">
                 <canvas id="globe-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
                 <div class="absolute bottom-2 text-center w-full text-xs font-mono text-muted/70">
                   Interactive 3D Globe • Drag to spin
@@ -1411,7 +1474,7 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div class="lg:col-span-6">
               <span class="eyebrow">About Chroma-Ator</span>
-              <h1 class="text-[2.125rem] sm:text-[3.5rem] font-extrabold text-pearl tracking-tight leading-tight">
+              <h1 class="wix-bold-text text-[2.125rem] sm:text-[3.5rem] font-black tracking-tight leading-tight">
                 Three Decades of Innovation. A Legacy of Engineering.
               </h1>
               <p class="text-lg text-muted mt-6 leading-relaxed">
@@ -1472,7 +1535,7 @@
         <div class="container mx-auto px-6">
           <div class="max-w-3xl mb-12">
             <span class="eyebrow">Our journey</span>
-            <h2 class="text-[1.75rem] sm:text-[2.75rem] font-extrabold text-pearl tracking-tight mt-3">Three Decades of Innovation. A Legacy of Engineering.</h2>
+            <h2 class="wix-bold-text text-[1.75rem] sm:text-[2.75rem] font-black tracking-tight mt-3">Three Decades of Innovation. A Legacy of Engineering.</h2>
             <p class="text-lg text-muted mt-4 leading-relaxed">From generator rentals to pioneering indigenous power generation and gas-energy technologies.</p>
           </div>
           <ol class="journey-list">
@@ -2048,7 +2111,7 @@
           <div class="industry-grid">
             ${INDUSTRY_SECTORS.map((item, index) => `
               <article class="industry-card motion-card" style="--motion-delay:${index * 60}ms">
-                <div class="industry-card__bg" style="background-image:url('${item.image || ''}')" aria-hidden="true"></div>
+                <div class="industry-card__bg" data-parallax="0.08" data-parallax-max="28" style="background-image:url('${item.image || ''}')" aria-hidden="true"></div>
                 <div class="industry-card__top">
                   <h3>${item.title}</h3>
                 </div>

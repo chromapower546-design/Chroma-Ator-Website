@@ -1770,9 +1770,9 @@ body.photo-lightbox-open { overflow: hidden; }
   mix-blend-mode: normal;
   filter: saturate(.84) brightness(1.04);
   background-position: center 54%;
-  animation: home-hero-drift 32s ease-in-out infinite alternate;
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.14);
+  will-change: transform;
 }
-@keyframes home-hero-drift { to { transform: scale(1.1) translate3d(-.6%,.4%,0); } }
 .home-hero .text-pearl { color: #17251E !important; }
 .home-hero .text-muted { color: #52635A !important; }
 .home-hero .text-gold { color: #A77D00 !important; }
@@ -4756,4 +4756,66 @@ body.catalog-open { overflow: hidden; }
   .intl-section-head { max-width: 840px; }
   .intl-partners__note { max-width: 860px; }
   .footer__grid { gap: 56px; }
+}
+
+/* ============================================================
+   HOME PARALLAX LAYERS
+   ============================================================ */
+.home-hero .hero-content[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  will-change: transform;
+}
+.home-about__figure img[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.14);
+  will-change: transform;
+}
+.industry-card__bg[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.14);
+  transition: opacity .3s ease;
+  will-change: transform;
+}
+.industry-card:hover .industry-card__bg[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.2);
+}
+.globe-home-section .globe-stage[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero > .bg-cover,
+  .home-hero .hero-content[data-parallax],
+  .home-about__figure img[data-parallax],
+  .industry-card__bg[data-parallax],
+  .globe-home-section .globe-stage[data-parallax] {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+
+/* ============================================================
+   WIX STUDIO-INSPIRED ANIMATED WAVE TEXT FILL
+   ============================================================ */
+.wix-bold-text {
+  background-color: #078F4A;
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='220' viewBox='0 0 600 220' preserveAspectRatio='none'><defs><linearGradient id='g1' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23041E12'/><stop offset='45%' stop-color='%23075E34'/><stop offset='100%' stop-color='%23041E12'/></linearGradient><linearGradient id='g2' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='%23063E23'/><stop offset='35%' stop-color='%23078F4A'/><stop offset='55%' stop-color='%232DD4BF'/><stop offset='75%' stop-color='%23078F4A'/><stop offset='100%' stop-color='%23063E23'/></linearGradient><linearGradient id='g3' x1='0' y1='0' x2='1' y2='0'><stop offset='0%' stop-color='%230B4F3A'/><stop offset='40%' stop-color='%2334D399'/><stop offset='55%' stop-color='%236EE7B7'/><stop offset='70%' stop-color='%2310B981'/><stop offset='100%' stop-color='%230B4F3A'/></linearGradient></defs><rect width='600' height='220' fill='url(%23g1)'/><path d='M0 110 C100 35, 200 185, 300 110 C400 35, 500 185, 600 110 L600 220 L0 220 Z' fill='url(%23g2)' opacity='0.88'/><path d='M0 140 C120 70, 180 200, 300 130 C420 60, 480 190, 600 140 L600 220 L0 220 Z' fill='url(%23g3)' opacity='0.78'/><path d='M0 70 C110 130, 190 10, 300 75 C410 140, 490 15, 600 70 L600 0 L0 0 Z' fill='url(%23g3)' opacity='0.38'/><path d='M0 165 C90 115, 210 215, 300 160 C390 105, 510 210, 600 165 L600 220 L0 220 Z' fill='%23052918' opacity='0.65'/></svg>");
+  background-repeat: repeat-x;
+  background-size: 600px 100%;
+  background-position: 0 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  animation: wixBoldWave 12s linear infinite;
+}
+
+@keyframes wixBoldWave {
+  0%   { background-position: 0 50%; }
+  100% { background-position: -600px 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wix-bold-text {
+    animation: none;
+  }
 }
