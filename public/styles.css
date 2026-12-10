@@ -1848,32 +1848,46 @@ body.photo-lightbox-open { overflow: hidden; }
 
 /* About Chroma-Ator (home) */
 #app-main > section.home-about-section {
-  background: #FFFFFF !important;
-  color: #17251E;
-  border-top: 1px solid rgba(23, 37, 30, .08);
+  background: #07100C !important;
+  color: #F2F7F4;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  min-height: 520px;
 }
-#app-main > section.home-about-section :is(h2, .text-pearl) { color: #17251E !important; }
-#app-main > section.home-about-section .text-muted { color: #5A6B62 !important; }
-.home-about__figure {
-  margin: 0;
-  border-radius: 14px;
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  background: #E8EEE9;
-  box-shadow: 0 18px 48px rgba(23, 37, 30, .16);
+#app-main > section.home-about-section :is(h2, .text-pearl) { color: #F5FAF7 !important; }
+#app-main > section.home-about-section .text-muted { color: rgba(226, 236, 230, .82) !important; }
+.home-about__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/images/home-hero-banner.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(2px) brightness(.72) saturate(1);
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.1);
+  will-change: transform;
 }
-.home-about__figure img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.home-about__wash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(100deg, rgba(5, 18, 12, .96) 0%, rgba(5, 18, 12, .93) 34%, rgba(5, 18, 12, .74) 52%, rgba(5, 18, 12, .3) 76%, rgba(5, 18, 12, .1) 100%),
+    linear-gradient(180deg, rgba(5, 18, 12, .4) 0%, rgba(5, 18, 12, 0) 40%, rgba(5, 18, 12, .4) 100%);
 }
 .home-about__lead {
   margin-top: 18px;
-  color: #078F4A;
+  color: #6EE7A8;
   font-size: .95rem;
   font-weight: 600;
   line-height: 1.6;
+}
+@media (max-width: 768px) {
+  #app-main > section.home-about-section { min-height: 0; }
+  .home-about__wash {
+    background:
+      linear-gradient(180deg, rgba(5, 18, 12, .90) 0%, rgba(5, 18, 12, .86) 55%, rgba(5, 18, 12, .92) 100%);
+  }
 }
 
 /* Why Chroma-Ator (home) */
@@ -4765,8 +4779,8 @@ body.catalog-open { overflow: hidden; }
   transform: translate3d(0, var(--parallax-y, 0px), 0);
   will-change: transform;
 }
-.home-about__figure img[data-parallax] {
-  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.14);
+.home-about__bg[data-parallax] {
+  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.1);
   will-change: transform;
 }
 .industry-card__bg[data-parallax] {
@@ -4785,7 +4799,7 @@ body.catalog-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .home-hero > .bg-cover,
   .home-hero .hero-content[data-parallax],
-  .home-about__figure img[data-parallax],
+  .home-about__bg[data-parallax],
   .industry-card__bg[data-parallax],
   .globe-home-section .globe-stage[data-parallax] {
     transform: none !important;

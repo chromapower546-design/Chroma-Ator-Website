@@ -669,33 +669,28 @@
       </section>
 
       <!-- About Chroma-Ator -->
-      <section class="home-about-section py-20">
-        <div class="container mx-auto px-6">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-            <div class="lg:col-span-5">
-              <figure class="home-about__figure">
-                <img src="/images/about-factory-01.jpg" alt="Chroma-Ator manufacturing facility" loading="lazy" data-parallax="0.12" data-parallax-max="44" />
-              </figure>
-            </div>
-            <div class="lg:col-span-7">
-              <span class="badge-emerald mb-3">Since 1995</span>
-              <h2 class="text-[1.75rem] sm:text-[2.75rem] font-extrabold text-pearl tracking-tight">
-                About Chroma-Ator
-              </h2>
-              <p class="text-muted mt-6 leading-relaxed">
-                With a legacy spanning over three decades, Chroma-Ator has developed its business across power generation, industrial equipment and energy-related applications.
-              </p>
-              <p class="text-muted mt-4 leading-relaxed">
-                Our experience combines product sourcing, manufacturing activities and project-related capabilities, supported by a focus on engineering, quality and long-term customer relationships.
-              </p>
-              <p class="home-about__lead">
-                Discover our journey, capabilities and the people behind Chroma-Ator
-              </p>
-              <a href="#about" class="btn-luxury mt-8">
-                <span>Know More About Us</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </a>
-            </div>
+      <section class="home-about-section relative overflow-hidden py-24">
+        <div class="home-about__bg" data-parallax="0.10" data-parallax-max="36" aria-hidden="true"></div>
+        <div class="home-about__wash" aria-hidden="true"></div>
+        <div class="container mx-auto px-6 relative z-10">
+          <div class="max-w-3xl">
+            <span class="badge-emerald mb-3">Since 1995</span>
+            <h2 class="text-[1.75rem] sm:text-[2.75rem] font-extrabold text-pearl tracking-tight">
+              About Chroma-Ator
+            </h2>
+            <p class="text-muted mt-6 leading-relaxed">
+              With a legacy spanning over three decades, Chroma-Ator has developed its business across power generation, industrial equipment and energy-related applications.
+            </p>
+            <p class="text-muted mt-4 leading-relaxed">
+              Our experience combines product sourcing, manufacturing activities and project-related capabilities, supported by a focus on engineering, quality and long-term customer relationships.
+            </p>
+            <p class="home-about__lead">
+              Discover our journey, capabilities and the people behind Chroma-Ator
+            </p>
+            <a href="#about" class="btn-luxury mt-8">
+              <span>Know More About Us</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
           </div>
         </div>
       </section>
