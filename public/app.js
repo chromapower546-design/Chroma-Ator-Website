@@ -194,6 +194,27 @@
     setupDropdownEvents();
     window.addEventListener('hashchange', handleRouting);
 
+    // Let the "Click Me" badge trail the pointer like a custom cursor on the
+    // project galleries (desktop pointers only; touch keeps it centred).
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    appContainer.addEventListener('pointermove', (event) => {
+      const stage = event.target.closest ? event.target.closest('.project-gallery__stage') : null;
+      const cursor = stage ? stage.querySelector('.cg-cursor') : null;
+      if (!cursor || !finePointer.matches) return;
+      const rect = stage.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      cursor.style.transform =
+        `translate(${x - rect.width / 2}px, ${y - rect.height / 2}px) translate(-50%, -50%)`;
+    });
+    appContainer.addEventListener('pointerout', (event) => {
+      const stage = event.target.closest ? event.target.closest('.project-gallery__stage') : null;
+      if (!stage || stage.contains(event.relatedTarget)) return;
+      const cursor = stage.querySelector('.cg-cursor');
+      if (cursor) cursor.style.transform = '';
+    });
+
     // Product, industry, and project content is served from MongoDB. Wait for
     // the first fetch so the initial render is complete instead of flashing
     // empty sections.
@@ -1339,6 +1360,50 @@
     viewer.scrollTop = 0;
   }
 
+  // Simple full-screen viewer used when a project has a single photo.
+  let lastProjectTrigger = null;
+  function openProjectLightbox(src, alt, trigger) {
+    lastProjectTrigger = trigger || null;
+    let box = document.getElementById('project-lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'project-lightbox';
+      box.className = 'photo-lightbox';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Project photo');
+      box.innerHTML = `
+        <button type="button" class="photo-lightbox__close" aria-label="Close photo" onclick="window.ChromaApp.closeProjectLightbox()">&times;</button>
+        <img alt="" />
+      `;
+      document.body.appendChild(box);
+      box.addEventListener('click', (event) => {
+        if (event.target === box) closeProjectLightbox();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeProjectLightbox();
+      });
+    }
+    const image = box.querySelector('img');
+    image.src = src;
+    image.alt = alt;
+    box.classList.add('open');
+    document.body.classList.add('photo-lightbox-open');
+    const close = box.querySelector('.photo-lightbox__close');
+    if (close) close.focus();
+  }
+
+  function closeProjectLightbox() {
+    const box = document.getElementById('project-lightbox');
+    if (!box) return;
+    box.classList.remove('open');
+    document.body.classList.remove('photo-lightbox-open');
+    if (lastProjectTrigger && document.contains(lastProjectTrigger)) {
+      lastProjectTrigger.focus({ preventScroll: true });
+    }
+    lastProjectTrigger = null;
+  }
+
   function renderAboutView() {
     appContainer.innerHTML = `
       <section class="about-company py-20 pt-32">
@@ -2110,23 +2175,22 @@
               <div class="glass-panel motion-card overflow-hidden grid grid-cols-1 md:grid-cols-12" style="--motion-delay:${index * 70}ms">
                 <div class="md:col-span-5 project-gallery">
                   ${photos.length
-                    ? `<div class="project-gallery__stage">
-                         <img src="${photos[0]}" alt="${project.title} — photo 1" loading="lazy" />
-                       </div>
-                       ${photos.length > 1
-                         ? `<div class="project-gallery__thumbs" role="group" aria-label="${project.title} photos">
-                              ${photos.map((photo, photoIndex) => `
-                                <button type="button"
-                                  class="project-gallery__thumb${photoIndex === 0 ? ' is-active' : ''}"
-                                  onclick="window.ChromaApp.setProjectPhoto(this, '${photo}')"
-                                  data-photo-alt="${project.title} — photo ${photoIndex + 1}"
-                                  aria-label="View photo ${photoIndex + 1} of ${photos.length}"
-                                  aria-pressed="${photoIndex === 0}">
-                                  <img src="${photo}" alt="" loading="lazy" />
-                                </button>
-                              `).join('')}
-                            </div>`
-                         : ''}`
+                    ? `<div class="project-gallery__stage" data-photos='${JSON.stringify(photos)}' data-index="0" data-title="${project.title}">
+                         <img class="project-gallery__img--front" src="${photos[0]}" alt="${project.title} — photo 1" loading="lazy" />
+                         <button type="button"
+                           class="project-gallery__trigger"
+                           onclick="window.ChromaApp.advanceProjectPhoto(this)"
+                           aria-label="${photos.length > 1 ? `Show next photo of ${project.title}` : `View ${project.title} photo full screen`}">
+                           <span class="cg-cursor" aria-hidden="true">
+                             <span class="cg-cursor__ring"></span>
+                             <span class="cg-cursor__dot"></span>
+                             <span class="cg-cursor__label">Click Me</span>
+                           </span>
+                         </button>
+                         ${photos.length > 1
+                           ? `<span class="project-gallery__count" aria-live="polite">1 / ${photos.length}</span>`
+                           : ''}
+                       </div>`
                     : `<div class="w-full h-full min-h-[16rem] flex items-center justify-center bg-white/5"><i data-lucide="${project.icon || 'droplets'}" class="w-16 h-16 text-neon-emerald/60"></i></div>`}
                 </div>
                 <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
@@ -2489,21 +2553,69 @@
       if (window.lucide) window.lucide.createIcons();
     },
 
-    // Projects gallery thumbnail switcher
-    setProjectPhoto: function (button, src) {
-      const gallery = button.closest('.project-gallery');
-      if (!gallery) return;
-      const main = gallery.querySelector('.project-gallery__stage img');
-      if (!main) return;
+    // Projects gallery — the "Click Me" cursor reveals the next photo.
+    advanceProjectPhoto: function (trigger) {
+      const stage = trigger.closest('.project-gallery__stage');
+      if (!stage) return;
 
-      main.src = src;
-      if (button.dataset.photoAlt) main.alt = button.dataset.photoAlt;
+      let photos = [];
+      try { photos = JSON.parse(stage.dataset.photos || '[]'); } catch (e) { photos = []; }
+      if (!photos.length) return;
 
-      gallery.querySelectorAll('.project-gallery__thumb').forEach(thumb => {
-        const isActive = thumb === button;
-        thumb.classList.toggle('is-active', isActive);
-        thumb.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      });
+      const title = stage.dataset.title || 'Project';
+
+      if (photos.length === 1) {
+        openProjectLightbox(photos[0], `${title} — photo 1`, trigger);
+        return;
+      }
+      if (stage.dataset.animating === '1') return;
+
+      const front = stage.querySelector('.project-gallery__img--front');
+      if (!front) return;
+
+      const current = parseInt(stage.dataset.index || '0', 10) || 0;
+      const next = (current + 1) % photos.length;
+
+      trigger.classList.remove('is-cycling');
+      // Force a reflow so the burst animation replays on every click.
+      void trigger.offsetWidth;
+      trigger.classList.add('is-cycling');
+      window.setTimeout(() => trigger.classList.remove('is-cycling'), 850);
+
+      const back = document.createElement('img');
+      back.className = 'project-gallery__img--back';
+      back.src = photos[next];
+      back.alt = `${title} — photo ${next + 1}`;
+      back.setAttribute('aria-hidden', 'true');
+      stage.appendChild(back);
+      stage.dataset.animating = '1';
+
+      const finish = () => {
+        if (!stage.contains(back)) return;
+        const src = back.src;
+        front.src = src;
+        front.alt = back.alt;
+        back.remove();
+        stage.dataset.index = String(next);
+        stage.dataset.animating = '0';
+        const count = stage.querySelector('.project-gallery__count');
+        if (count) count.textContent = `${next + 1} / ${photos.length}`;
+      };
+
+      const reveal = () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => back.classList.add('is-revealing'));
+        });
+        window.setTimeout(finish, 1000);
+      };
+
+      if (back.decode) {
+        back.decode().then(reveal).catch(reveal);
+      } else {
+        back.onload = reveal;
+        back.onerror = reveal;
+      }
     },
 
     // View-only catalog viewer
@@ -2512,6 +2624,12 @@
     },
     closeCatalog: function () {
       closeCatalog();
+    },
+    openProjectLightbox: function (src, alt) {
+      openProjectLightbox(src, alt);
+    },
+    closeProjectLightbox: function () {
+      closeProjectLightbox();
     },
 
     // RFQ / Quote Modal (also used for distributor and international enquiries)

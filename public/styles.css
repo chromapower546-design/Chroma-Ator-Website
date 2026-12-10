@@ -1270,31 +1270,185 @@ input[type=range]::-moz-range-thumb {
   height: 100%;
   object-fit: contain;
 }
-.project-gallery__thumbs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  gap: 6px;
-  padding: 0 12px 12px;
-}
-.project-gallery__thumb {
-  aspect-ratio: 1 / 1;
-  padding: 0;
-  overflow: hidden;
-  border: 2px solid transparent;
-  border-radius: 5px;
-  background: #FFFFFF;
-  cursor: pointer;
-  transition: border-color .2s ease, transform .2s ease;
-}
-.project-gallery__thumb img {
+/* "Click Me" cursor — the whole stage is the trigger. */
+.project-gallery__stage { position: relative; }
+.project-gallery__trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
-.project-gallery__thumb:hover { border-color: rgba(7,143,74,.5); }
-.project-gallery__thumb.is-active { border-color: #078F4A; }
-.project-gallery__thumb:focus-visible { outline: 2px solid #078F4A; outline-offset: 2px; }
+.project-gallery__trigger:focus-visible {
+  outline: 3px solid var(--c-green);
+  outline-offset: -3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .project-gallery .project-gallery__trigger { cursor: none; }
+}
+.cg-cursor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(104px, 8.5vw, 148px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: transform .16s ease-out;
+  will-change: transform;
+  filter: drop-shadow(0 6px 16px rgba(9, 26, 18, .22));
+}
+.cg-cursor__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  box-shadow: 0 0 0 1px rgba(9, 26, 18, .12), 0 10px 30px rgba(9, 26, 18, .22);
+  animation: cg-ring-pulse 2.8s ease-in-out infinite;
+}
+.cg-cursor__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 42%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 4px 14px rgba(9, 26, 18, .28);
+  animation: cg-dot-pulse 2.8s ease-in-out infinite;
+}
+.cg-cursor__label {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .18em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #FFFFFF;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(9, 26, 18, .7), 0 2px 12px rgba(9, 26, 18, .5);
+}
+@keyframes cg-ring-pulse {
+  0%, 100% { transform: scale(1); opacity: .9; }
+  50%      { transform: scale(1.08); opacity: 1; }
+}
+@keyframes cg-dot-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50%      { transform: translate(-50%, -50%) scale(.86); }
+}
+.project-gallery__trigger.is-cycling .cg-cursor__ring {
+  animation: cg-ring-burst .8s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes cg-ring-burst {
+  0%   { transform: scale(1); opacity: 1; }
+  45%  { transform: scale(1.6); opacity: .45; }
+  100% { transform: scale(1); opacity: .9; }
+}
+
+/* Circular wipe that reveals the next project photo. */
+.project-gallery__stage .project-gallery__img--back {
+  position: absolute;
+  inset: 12px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path .9s cubic-bezier(.16, 1, .3, 1);
+  pointer-events: none;
+  z-index: 2;
+  will-change: clip-path;
+}
+.project-gallery__stage .project-gallery__img--back.is-revealing {
+  clip-path: circle(92% at 50% 50%);
+}
+.project-gallery__count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(9, 26, 18, .55);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.4;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+/* Full-screen photo viewer for single-photo projects. */
+.photo-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 4vw, 56px);
+  background: rgba(7, 16, 12, .88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .28s ease, visibility .28s ease;
+}
+.photo-lightbox.open { opacity: 1; visibility: visible; }
+.photo-lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #FFFFFF;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .55);
+}
+.photo-lightbox__close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  color: #FFFFFF;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .2s ease;
+}
+.photo-lightbox__close:hover { background: rgba(255, 255, 255, .24); }
+.photo-lightbox__close:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+body.photo-lightbox-open { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cg-cursor,
+  .cg-cursor__ring,
+  .cg-cursor__dot,
+  .project-gallery__trigger.is-cycling .cg-cursor__ring { animation: none; transition: none; }
+  .project-gallery__stage .project-gallery__img--back { transition: none; }
+}
 
 /* ============================================================
    GLOBE SECTION
