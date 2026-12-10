@@ -325,12 +325,12 @@ const INDUSTRIES = [
 const PROJECTS = [
   {
     id: "gail-gas-cng-stations",
-    title: "Gas Generators at GAIL Gas CNG Stations",
-    client: "GAIL Gas Ltd",
+    title: "Gas Generators at GAIL India Integrated Composite Dispensing Units",
+    client: "GAIL India Ltd",
     year: 2023,
     category: "City Gas Distribution",
-    summary: "Chroma-Ator gas generators running successfully at various GAIL Gas Ltd CNG stations.",
-    tags: ["Gas Generators", "CNG Stations"],
+    summary: "Chroma-Ator gas generators running successfully at various GAIL India Ltd Integrated Composite Dispensing Units.",
+    tags: ["Gas Generators", "Integrated Composite Dispensing Units"],
     image: "/images/project-floating-cng-station.jpg",
     highlights: [
       "Explosion Proof — certified explosionproof design for safe operation",
