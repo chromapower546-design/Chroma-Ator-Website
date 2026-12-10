@@ -545,7 +545,7 @@
          <!-- Light industrial backdrop with a soft readability wash -->
         <div class="home-hero__bg absolute inset-0 z-0 opacity-25 bg-cover bg-center mix-blend-luminosity"
              data-parallax="0.32" data-parallax-mode="hero" data-parallax-max="180"
-             style="background-image: url('/images/genset-installation.jpg')"></div>
+             style="background-image: url('/images/home-hero-banner.jpg')"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/75 to-transparent z-0"></div>
 
          <div class="hero-content container mx-auto px-6 relative z-10 text-left" data-parallax="-0.1" data-parallax-mode="hero" data-parallax-max="70">
