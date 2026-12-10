@@ -552,7 +552,7 @@
           <!-- Status Pill -->
         <div class="home-hero-status inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 backdrop-blur-md mb-8">
             <span class="w-2.5 h-2.5 rounded-full bg-neon-emerald shadow-[0_0_10px_#00e676]"></span>
-            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 • Gas Engines, Generators &amp; CNG Equipment</span>
+            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 • A Legacy of 30 Years</span>
           </div>
 
           <!-- Main Heading -->
