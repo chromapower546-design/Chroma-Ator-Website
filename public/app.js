@@ -217,8 +217,12 @@
     },
     emails: ["sales@chroma-ator.com", "parushi@chroma-ator.com"],
     phones: ["+91 9811194542", "+91 9350679446", "+971 585996045", "+91 9811404342"],
-    linkedin: "https://www.linkedin.com/company/chroma-ator/"
+    linkedin: "https://www.linkedin.com/company/chroma-ator/",
+    instagram: "https://www.instagram.com/chromaator"
   };
+
+  const ICON_LINKEDIN = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>`;
+  const ICON_INSTAGRAM = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
 
   const contactPhone = phone => `<a href="tel:${String(phone).replace(/[^\d+]/g, '')}">${phone}</a>`;
   const contactEmail = email => `<a href="mailto:${email}">${email}</a>`;
@@ -1656,11 +1660,10 @@
         </section>
 
         <section class="intl-about" id="intl-about">
-          <div class="container intl-split">
-            <div class="intl-media intl-media--about">
-              <img src="/images/international-dubai.jpg" alt="Dubai skyline modern business district" loading="lazy" />
-            </div>
-            <div class="intl-copy">
+          <div class="intl-about__bg" data-parallax="0.08" data-parallax-max="30" aria-hidden="true"></div>
+          <div class="intl-about__wash" aria-hidden="true"></div>
+          <div class="container">
+            <div class="intl-about__inner">
               <span class="intl-kicker">About our international business</span>
               <h2>Connecting Engineering Capabilities with Global Markets</h2>
               <p>We aim to build connections between industrial requirements and suitable equipment supply opportunities across international markets.</p>
@@ -2490,8 +2493,15 @@
                   <div class="text-[11px] font-mono text-neon-emerald uppercase tracking-wider">Connect</div>
                   <p class="text-xs font-mono mt-2">
                     <a href="${CONTACT.linkedin}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-pearl hover:text-neon-emerald transition-colors">
-                      <i data-lucide="linkedin" class="w-4 h-4"></i>
+                      ${ICON_LINKEDIN}
                       <span>LinkedIn  ·  Chroma-Ator</span>
+                      <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </a>
+                  </p>
+                  <p class="text-xs font-mono mt-2">
+                    <a href="${CONTACT.instagram}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-pearl hover:text-neon-emerald transition-colors">
+                      ${ICON_INSTAGRAM}
+                      <span>Instagram  ·  @chromaator</span>
                       <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
                     </a>
                   </p>
