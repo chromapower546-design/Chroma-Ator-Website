@@ -129,6 +129,82 @@
     });
   }
 
+  // Founder message heading: types itself out character by character the first
+  // time it scrolls into view. Words are wrapped so the text never breaks in the
+  // middle of a word, and every character keeps its final position from the
+  // start, so the heading does not jump around while it prints.
+  function setupFounderTyping() {
+    const heading = appContainer.querySelector('[data-founder-typing]');
+    if (!heading) return;
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    const text = (heading.dataset.founderTyping || heading.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+
+    heading.classList.add('founder-typing');
+    heading.setAttribute('aria-label', text);
+    heading.textContent = '';
+
+    const chars = [];
+    const words = text.split(' ');
+    words.forEach((word, wordIndex) => {
+      const wordSpan = document.createElement('span');
+      wordSpan.className = 'founder-typing__word';
+      wordSpan.setAttribute('aria-hidden', 'true');
+      Array.from(word).forEach(letter => {
+        const charSpan = document.createElement('span');
+        charSpan.className = 'founder-typing__char';
+        charSpan.textContent = letter;
+        wordSpan.appendChild(charSpan);
+        chars.push(charSpan);
+      });
+      heading.appendChild(wordSpan);
+      if (wordIndex < words.length - 1) heading.appendChild(document.createTextNode(' '));
+    });
+
+    const caret = document.createElement('span');
+    caret.className = 'founder-typing__caret';
+    caret.setAttribute('aria-hidden', 'true');
+    heading.appendChild(caret);
+
+    const startTyping = () => {
+      let index = 0;
+      const step = () => {
+        if (index >= chars.length) {
+          heading.classList.add('is-complete');
+          return;
+        }
+        const char = chars[index++];
+        char.classList.add('is-typed');
+        char.after(caret);
+        // Slightly longer beats after punctuation make it read like real typing.
+        const pause = /[.,!?;:—–]/.test(char.textContent) ? 180 : 34;
+        window.setTimeout(step, pause);
+      };
+
+      // Let the card's own reveal animation settle before typing starts.
+      window.setTimeout(step, 220);
+    };
+
+    if (!('IntersectionObserver' in window)) {
+      startTyping();
+      return;
+    }
+
+    let started = false;
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting || started) return;
+        started = true;
+        observer.disconnect();
+        startTyping();
+      });
+    }, { threshold: 0.2 });
+    observer.observe(heading);
+  }
+
   let homeParallaxCleanup = null;
 
   function setupHomeParallax() {
@@ -258,27 +334,6 @@
     setupNavEvents();
     setupDropdownEvents();
     window.addEventListener('hashchange', handleRouting);
-
-    // Let the "Click Me" badge trail the pointer like a custom cursor on the
-    // project galleries (desktop pointers only; touch keeps it centred).
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    appContainer.addEventListener('pointermove', (event) => {
-      const stage = event.target.closest ? event.target.closest('.project-gallery__stage') : null;
-      const cursor = stage ? stage.querySelector('.cg-cursor') : null;
-      if (!cursor || !finePointer.matches) return;
-      const rect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      cursor.style.transform =
-        `translate(${x - rect.width / 2}px, ${y - rect.height / 2}px) translate(-50%, -50%)`;
-    });
-    appContainer.addEventListener('pointerout', (event) => {
-      const stage = event.target.closest ? event.target.closest('.project-gallery__stage') : null;
-      if (!stage || stage.contains(event.relatedTarget)) return;
-      const cursor = stage.querySelector('.cg-cursor');
-      if (cursor) cursor.style.transform = '';
-    });
 
     // Product, industry, and project content is served from MongoDB. Wait for
     // the first fetch so the initial render is complete instead of flashing
@@ -498,6 +553,7 @@
         break;
       case 'about':
         renderAboutView();
+        setupFounderTyping();
         break;
       case 'international':
         renderInternationalView();
@@ -1516,7 +1572,7 @@
 
             <div class="founder-letter motion-card" style="--motion-delay:0ms">
               <span class="about-kicker">A message from our founder</span>
-              <h2>A Message from Our Founder &amp; Managing Director</h2>
+              <h2 data-founder-typing="A Message from Our Founder &amp; Managing Director">A Message from Our Founder &amp; Managing Director</h2>
               <p class="founder-letter__lead">Every successful venture begins with a belief – a belief in possibilities, perseverance and the determination to build something meaningful.</p>
               <p>My professional journey began at the age of 16. Starting early taught me lessons that no classroom alone could offer: the value of hard work, responsibility, discipline and continuous learning. As a first-generation entrepreneur, I have always believed in building through experience, taking challenges as opportunities and moving forward with purpose.</p>
               <p>The vision behind Chroma-Ator was to create an organisation that contributes meaningfully to the power generation and energy sector through engineering, innovation and dependable technology.</p>
@@ -2238,19 +2294,24 @@
                   ${photos.length
                     ? `<div class="project-gallery__stage" data-photos='${JSON.stringify(photos)}' data-index="0" data-title="${project.title}">
                          <img class="project-gallery__img--front" src="${photos[0]}" alt="${project.title} — photo 1" loading="lazy" />
-                         <button type="button"
-                           class="project-gallery__trigger"
-                           onclick="window.ChromaApp.advanceProjectPhoto(this)"
-                           aria-label="${photos.length > 1 ? `Show next photo of ${project.title}` : `View ${project.title} photo full screen`}">
-                           <span class="cg-cursor" aria-hidden="true">
-                             <span class="cg-cursor__ring"></span>
-                             <span class="cg-cursor__dot"></span>
-                             <span class="cg-cursor__label">Click Me</span>
-                           </span>
-                         </button>
                          ${photos.length > 1
-                           ? `<span class="project-gallery__count" aria-live="polite">1 / ${photos.length}</span>`
-                           : ''}
+                           ? `<button type="button"
+                                class="project-gallery__arrow project-gallery__arrow--prev"
+                                onclick="window.ChromaApp.stepProjectPhoto(this, -1)"
+                                aria-label="Previous photo of ${project.title}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19" /></svg>
+                              </button>
+                              <button type="button"
+                                class="project-gallery__arrow project-gallery__arrow--next"
+                                onclick="window.ChromaApp.stepProjectPhoto(this, 1)"
+                                aria-label="Next photo of ${project.title}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 5 16 12 9 19" /></svg>
+                              </button>
+                              <span class="project-gallery__count" aria-live="polite">1 / ${photos.length}</span>`
+                           : `<button type="button"
+                                class="project-gallery__zoom"
+                                onclick="window.ChromaApp.openProjectPhoto(this)"
+                                aria-label="View ${project.title} photo full screen"></button>`}
                        </div>`
                     : `<div class="w-full h-full min-h-[16rem] flex items-center justify-center bg-white/5"><i data-lucide="${project.icon || 'droplets'}" class="w-16 h-16 text-neon-emerald/60"></i></div>`}
                 </div>
@@ -2621,69 +2682,59 @@
       if (window.lucide) window.lucide.createIcons();
     },
 
-    // Projects gallery — the "Click Me" cursor reveals the next photo.
-    advanceProjectPhoto: function (trigger) {
-      const stage = trigger.closest('.project-gallery__stage');
+    // Projects gallery — stepper arrows keep the photo frame a constant size.
+    stepProjectPhoto: function (button, direction) {
+      const stage = button.closest('.project-gallery__stage');
       if (!stage) return;
 
       let photos = [];
       try { photos = JSON.parse(stage.dataset.photos || '[]'); } catch (e) { photos = []; }
-      if (!photos.length) return;
-
-      const title = stage.dataset.title || 'Project';
-
-      if (photos.length === 1) {
-        openProjectLightbox(photos[0], `${title} — photo 1`, trigger);
-        return;
-      }
-      if (stage.dataset.animating === '1') return;
+      if (photos.length < 2) return;
 
       const front = stage.querySelector('.project-gallery__img--front');
       if (!front) return;
 
+      const title = stage.dataset.title || 'Project';
       const current = parseInt(stage.dataset.index || '0', 10) || 0;
-      const next = (current + 1) % photos.length;
+      const next = (current + (direction < 0 ? -1 : 1) + photos.length) % photos.length;
 
-      trigger.classList.remove('is-cycling');
-      // Force a reflow so the burst animation replays on every click.
-      void trigger.offsetWidth;
-      trigger.classList.add('is-cycling');
-      window.setTimeout(() => trigger.classList.remove('is-cycling'), 850);
+      // Advance the index immediately so rapid clicks never land on the same
+      // photo; the token stops an out-of-date fade from overwriting the newest.
+      stage.dataset.index = String(next);
+      const token = String(Date.now()) + Math.random().toFixed(4);
+      stage.dataset.swapToken = token;
 
-      const back = document.createElement('img');
-      back.className = 'project-gallery__img--back';
-      back.src = photos[next];
-      back.alt = `${title} — photo ${next + 1}`;
-      back.setAttribute('aria-hidden', 'true');
-      stage.appendChild(back);
-      stage.dataset.animating = '1';
+      const count = stage.querySelector('.project-gallery__count');
+      if (count) count.textContent = `${next + 1} / ${photos.length}`;
 
-      const finish = () => {
-        if (!stage.contains(back)) return;
-        const src = back.src;
-        front.src = src;
-        front.alt = back.alt;
-        back.remove();
-        stage.dataset.index = String(next);
-        stage.dataset.animating = '0';
-        const count = stage.querySelector('.project-gallery__count');
-        if (count) count.textContent = `${next + 1} / ${photos.length}`;
+      const swap = () => {
+        if (stage.dataset.swapToken !== token) return;
+        front.src = photos[next];
+        front.alt = `${title} — photo ${next + 1}`;
+        window.requestAnimationFrame(() => front.classList.remove('is-fading'));
       };
 
-      const reveal = () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
-        window.requestAnimationFrame(() => {
-          window.requestAnimationFrame(() => back.classList.add('is-revealing'));
-        });
-        window.setTimeout(finish, 1000);
-      };
-
-      if (back.decode) {
-        back.decode().then(reveal).catch(reveal);
-      } else {
-        back.onload = reveal;
-        back.onerror = reveal;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        swap();
+        return;
       }
+
+      front.classList.add('is-fading');
+      const preload = new Image();
+      preload.src = photos[next];
+      if (preload.decode) {
+        preload.decode().then(swap).catch(swap);
+      } else {
+        preload.onload = swap;
+        preload.onerror = swap;
+      }
+    },
+
+    openProjectPhoto: function (button) {
+      const stage = button.closest('.project-gallery__stage');
+      const img = stage ? stage.querySelector('.project-gallery__img--front') : null;
+      if (!img) return;
+      openProjectLightbox(img.src, img.alt, button);
     },
 
     // View-only catalog viewer
