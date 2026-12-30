@@ -36,6 +36,7 @@ const {
   APPLICATION_STATUSES,
   JOB_STATUSES,
 } = require('./lib/validation');
+const { normalizeJobForClient } = require('./lib/jobs');
 
 const app          = express();
 const IS_RENDER    = process.env.RENDER === 'true' || Boolean(process.env.RENDER_SERVICE_ID);
@@ -280,6 +281,17 @@ app.get('/api/admin/applications/:id/resume', requireAuth, async (req, res) => {
 });
 
 // ── Jobs ──────────────────────────────────────────────────────────────────────
+function cleanResponsibilities(value) {
+  let items = [];
+  if (Array.isArray(value)) items = value;
+  else if (typeof value === 'string') items = value.split(/\r?\n/);
+  return items
+    .filter((item) => typeof item === 'string')
+    .map((item) => cleanString(item, 300).replace(/^[\s\-*•–—]+/, '').trim())
+    .filter(Boolean)
+    .slice(0, 30);
+}
+
 function jobFields(body, { partial = false } = {}) {
   const input = body || {};
   const fields = {};
@@ -294,6 +306,12 @@ function jobFields(body, { partial = false } = {}) {
   }
   if (!partial || input.location !== undefined) {
     fields.location = cleanString(input.location, 120);
+  }
+  if (!partial || input.description !== undefined) {
+    fields.description = cleanString(input.description, 5000);
+  }
+  if (!partial || input.responsibilities !== undefined) {
+    fields.responsibilities = cleanResponsibilities(input.responsibilities);
   }
   if (!partial || input.requirements !== undefined) {
     fields.requirements = cleanString(input.requirements, 5000);
@@ -313,7 +331,7 @@ function jobFields(body, { partial = false } = {}) {
 
 app.get('/api/admin/jobs', requireAuth, async (req, res) => {
   const list = await Job.find().sort({ createdAt: -1 });
-  res.json(list);
+  res.json(list.map(normalizeJobForClient));
 });
 
 app.post('/api/admin/jobs', requireAuth, async (req, res) => {

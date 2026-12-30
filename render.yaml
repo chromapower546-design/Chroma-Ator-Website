@@ -52,6 +52,6 @@ services:
       - key: SERVICE_EMAIL
         sync: false
       - key: APPLICATION_EMAIL
-        sync: false
+        value: parushi@chroma-ator.com
       - key: NOTIFY_EMAIL
         sync: false

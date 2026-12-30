@@ -49,12 +49,15 @@ const applicationSchema = new Schema({
 }, { timestamps: { createdAt: 'createdAt', updatedAt: false } });
 applicationSchema.index({ createdAt: -1 });
 applicationSchema.index({ status: 1, createdAt: -1 });
+applicationSchema.index({ jobId: 1, email: 1 });
 
 // ── Job ───────────────────────────────────────────────────────────────────────
 const jobSchema = new Schema({
   title:        { type: String, required: true, trim: true, maxlength: 160 },
   department:   { type: String, default: '', trim: true, maxlength: 80 },
   location:     { type: String, default: '', trim: true, maxlength: 120 },
+  description:  { type: String, default: '', maxlength: 5000 },
+  responsibilities: { type: [{ type: String, trim: true, maxlength: 300 }], default: [] },
   requirements: { type: String, default: '', maxlength: 5000 },
   salary:       { type: String, default: '', trim: true, maxlength: 80 },
   status:       { type: String, enum: ['open','closed'], default: 'open' },

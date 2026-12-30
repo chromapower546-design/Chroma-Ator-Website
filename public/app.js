@@ -684,12 +684,28 @@
       });
     }
 
+    const jobDetailModal = document.getElementById('job-detail-modal');
+    if (jobDetailModal) {
+      jobDetailModal.addEventListener('click', (e) => {
+        if (e.target === jobDetailModal && window.ChromaApp) window.ChromaApp.closeJobDetail();
+      });
+    }
+
+    const jobModal = document.getElementById('job-modal');
+    if (jobModal) {
+      jobModal.addEventListener('click', (e) => {
+        if (e.target === jobModal && window.ChromaApp) window.ChromaApp.closeJobModal();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeNavDropdowns();
         if (STATE.catalogOpen) closeCatalog();
         const drawer = document.getElementById('nav-drawer');
         if (drawer) drawer.classList.remove('open');
+        if (window.ChromaApp && jobDetailModal && jobDetailModal.classList.contains('open')) window.ChromaApp.closeJobDetail();
+        if (window.ChromaApp && jobModal && jobModal.classList.contains('open')) window.ChromaApp.closeJobModal();
       }
 
       if (!STATE.catalogOpen) return;
@@ -2575,6 +2591,182 @@
   }
 
   // 9. CAREERS VIEW
+  const APPLIED_JOBS_KEY = 'chroma_applied_jobs';
+  const careersJobsCache = new Map();
+  let currentJobDetail = null;
+  let jobStatusTimer = null;
+  let jobStatusRequestId = 0;
+
+  function readAppliedJobs() {
+    try {
+      const raw = localStorage.getItem(APPLIED_JOBS_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function setJobButtonApplied(jobId) {
+    document.querySelectorAll('.job-apply').forEach(btn => {
+      if (btn.dataset.jobId !== String(jobId)) return;
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.dataset.jobApplied = '1';
+      btn.textContent = 'You have already applied';
+    });
+  }
+
+  function markJobApplied(jobId, email) {
+    if (!jobId) return;
+    try {
+      const map = readAppliedJobs();
+      map[String(jobId)] = String(email || '').trim().toLowerCase() || 'applied';
+      localStorage.setItem(APPLIED_JOBS_KEY, JSON.stringify(map));
+    } catch (_) { }
+    setJobButtonApplied(jobId);
+    syncJobDetailApplyState();
+  }
+
+  function syncJobDetailApplyState() {
+    const btn = document.getElementById('job-detail-apply-btn');
+    if (!btn || !currentJobDetail) return;
+    const applied = Boolean(readAppliedJobs()[currentJobDetail.jobId]);
+    btn.disabled = applied;
+    btn.setAttribute('aria-disabled', applied ? 'true' : 'false');
+    btn.textContent = applied ? 'You have already applied' : 'Apply Now';
+  }
+
+  function renderJobDetailSections(job) {
+    const description = String(job.description || '').trim();
+    const responsibilities = (Array.isArray(job.responsibilities) ? job.responsibilities : [])
+      .map(item => String(item || '').trim())
+      .filter(Boolean);
+    const requirements = String(job.requirements || '').trim();
+    const sections = [];
+
+    if (description) {
+      sections.push(`
+        <div class="job-detail__section">
+          <div class="job-detail__label text-neon-emerald">Job Description</div>
+          <p class="job-detail__text text-muted whitespace-pre-line">${escapeHtml(description)}</p>
+        </div>`);
+    }
+    if (responsibilities.length) {
+      sections.push(`
+        <div class="job-detail__section">
+          <div class="job-detail__label text-neon-emerald">Key Responsibilities</div>
+          <ul class="job-detail__list text-muted">
+            ${responsibilities.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+          </ul>
+        </div>`);
+    }
+    if (requirements) {
+      sections.push(`
+        <div class="job-detail__section">
+          <div class="job-detail__label text-gold">Requirements / Qualifications</div>
+          <div class="job-detail__requirements text-muted">${formatJobRequirements(requirements)}</div>
+        </div>`);
+    }
+    if (!sections.length) {
+      sections.push(`
+        <div class="job-detail__section">
+          <p class="job-detail__text text-muted">Full role details will be shared by our HR team during the hiring process. You can still submit your application below.</p>
+        </div>`);
+    }
+    return sections.join('');
+  }
+
+  function setJobApplyStatus(message) {
+    const el = document.getElementById('job-apply-status');
+    if (!el) return;
+    if (!message) {
+      el.textContent = '';
+      el.style.display = 'none';
+      el.className = 'job-apply-status job-apply-status--warn';
+      return;
+    }
+    el.textContent = message;
+    el.style.display = 'block';
+    el.className = 'job-apply-status job-apply-status--warn';
+  }
+
+  function setJobSubmitDisabled(disabled) {
+    const btn = document.getElementById('job-submit-btn');
+    if (btn) btn.disabled = Boolean(disabled);
+  }
+
+  async function checkJobApplicationStatus() {
+    const idElem = document.getElementById('modal-job-id');
+    const emailElem = document.querySelector('#form-job input[name="email"]');
+    if (!idElem || !emailElem) return;
+
+    const jobId = idElem.value || 'general';
+    const email = emailElem.value.trim().toLowerCase();
+    const requestId = ++jobStatusRequestId;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setJobApplyStatus('');
+      setJobSubmitDisabled(false);
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/applications/status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobId, email })
+      });
+      const data = await res.json();
+      if (requestId !== jobStatusRequestId) return;
+      if (data.success && data.applied) {
+        setJobApplyStatus('You have already applied for this job with this email address.');
+        setJobSubmitDisabled(true);
+        markJobApplied(jobId, email);
+      } else {
+        setJobApplyStatus('');
+        setJobSubmitDisabled(false);
+      }
+    } catch (_) {
+      // Non-blocking: the server still rejects duplicate applications on submit.
+    }
+  }
+
+  function formatJobRequirements(raw) {
+    const lines = String(raw || '').replace(/\r\n?/g, '\n').split('\n').map(line => line.trim());
+    const parts = [];
+    let bullets = [];
+
+    const flushBullets = () => {
+      if (!bullets.length) return;
+      parts.push(`<ul class="list-disc pl-5 space-y-1 text-sm text-muted leading-relaxed">
+        ${bullets.map(item => `<li>${escapeHtml(item)}</li>`).join('')}
+      </ul>`);
+      bullets = [];
+    };
+
+    for (const line of lines) {
+      if (!line) {
+        flushBullets();
+        continue;
+      }
+      const bullet = line.match(/^[-*•–—]\s+(.*)$/);
+      if (bullet) {
+        if (bullet[1].trim()) bullets.push(bullet[1].trim());
+        continue;
+      }
+      flushBullets();
+      const isHeading = /^[A-Za-z][A-Za-z &/()'\-]{2,60}:?$/.test(line);
+      if (isHeading) {
+        parts.push(`<div class="text-xs font-mono uppercase tracking-wider text-muted mt-2 mb-1">${escapeHtml(line.replace(/:$/, ''))}</div>`);
+      } else {
+        parts.push(`<p class="text-sm text-muted leading-relaxed">${escapeHtml(line)}</p>`);
+      }
+    }
+    flushBullets();
+    return parts.join('');
+  }
+
   function renderCareersView() {
     appContainer.innerHTML = `
       <section class="min-h-screen pt-28 pb-16 bg-obsidian">
@@ -2630,33 +2822,66 @@
         const jobsList = document.getElementById('careers-jobs-list');
         if (!jobsList) return;
 
+        careersJobsCache.clear();
         if (!res.data || res.data.length === 0) {
           jobsList.innerHTML = `<div class="text-center py-6 text-muted text-sm">No vacancies are currently open. You can still submit your CV for future opportunities below.</div>`;
           return;
         }
 
+        const appliedJobs = readAppliedJobs();
         jobsList.innerHTML = res.data.map((job, index) => {
           const jobId = String(job._id || job.id || '');
+          if (jobId) careersJobsCache.set(jobId, job);
           const jobTitle = String(job.title || 'Open Position');
+          const department = String(job.department || '').trim();
+          const salary = String(job.salary || '').trim();
+          const statusRaw = String(job.status || 'open').trim();
+          const statusLabel = statusRaw ? statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1) : 'Open';
+          const alreadyApplied = Boolean(appliedJobs[jobId]);
           return `
-          <div class="motion-card p-5 rounded-xl bg-white/5 border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4" style="--motion-delay:${index * 70}ms">
-            <div>
-              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${escapeHtml(job.department || '')} ${job.department && job.location ? '·' : ''} ${escapeHtml(job.location || '')}</span>
-              <h4 class="text-lg font-bold text-pearl mt-1">${escapeHtml(jobTitle)}</h4>
-              ${job.salary ? `<div class="text-xs font-mono text-gold mt-1">&#8377; ${escapeHtml(job.salary)}</div>` : ''}
-              <p class="text-xs text-muted mt-1 max-w-2xl">${escapeHtml(job.description || '')}</p>
-              <div class="text-xs font-mono text-gold mt-2">Required: ${escapeHtml(job.requirements || '')}</div>
+          <div class="motion-card job-card p-5 rounded-xl bg-white/5 border border-white/5 flex flex-col md:flex-row items-start md:items-start justify-between gap-5" data-job-card="${escapeHtml(jobId)}" style="--motion-delay:${index * 70}ms">
+            <div class="flex-1 min-w-0">
+              <span class="text-xs font-mono text-neon-emerald uppercase tracking-wider">${escapeHtml(department || 'Department not specified')}</span>
+              <h4 class="text-lg font-bold text-pearl mt-1">
+                <button type="button" class="job-title-link" data-job-id="${escapeHtml(jobId)}">${escapeHtml(jobTitle)}</button>
+              </h4>
+              <div class="job-card__meta mt-2">
+                <span class="job-card__salary text-xs font-mono text-gold">Salary: ${salary ? `&#8377; ${escapeHtml(salary)}` : 'Not specified'}</span>
+                <span class="job-status-badge">Status: ${escapeHtml(statusLabel)}</span>
+              </div>
             </div>
-            <button type="button" class="btn-luxury !px-4 !py-2 text-xs shrink-0 job-apply"
-              data-job-id="${escapeHtml(jobId)}" data-job-title="${escapeHtml(jobTitle)}">
-              Apply Now
-            </button>
+            <div class="job-card__actions">
+              <button type="button" class="job-view-details" data-job-id="${escapeHtml(jobId)}">
+                View Details
+              </button>
+              <button type="button" class="btn-luxury !px-4 !py-2 text-xs job-apply"
+                data-job-id="${escapeHtml(jobId)}" data-job-title="${escapeHtml(jobTitle)}"
+                data-job-applied="${alreadyApplied ? '1' : '0'}"
+                ${alreadyApplied ? 'disabled aria-disabled="true"' : ''}>
+                ${alreadyApplied ? 'You have already applied' : 'Apply Now'}
+              </button>
+            </div>
           </div>
         `;
         }).join('');
 
+        jobsList.querySelectorAll('.job-title-link, .job-view-details').forEach(button => {
+          button.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.ChromaApp.openJobDetail(button.dataset.jobId);
+          });
+        });
+
+        jobsList.querySelectorAll('.job-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('button, a')) return;
+            window.ChromaApp.openJobDetail(card.dataset.jobCard);
+          });
+        });
+
         jobsList.querySelectorAll('.job-apply').forEach(button => {
           button.addEventListener('click', () => {
+            if (button.disabled) return;
             window.ChromaApp.openJobModal(button.dataset.jobId, button.dataset.jobTitle);
           });
         });
@@ -3085,6 +3310,7 @@
     closeModal: function (type) {
       if (type === 'quote') this.closeQuoteModal();
       else if (type === 'job') this.closeJobModal();
+      else if (type === 'job-detail') this.closeJobDetail();
     },
 
     submitQuote: function (e) {
@@ -3171,6 +3397,57 @@
       }
     },
 
+    // Job Detail Modal
+    openJobDetail: function (jobId) {
+      const job = careersJobsCache.get(String(jobId || ''));
+      const modal = document.getElementById('job-detail-modal');
+      if (!job || !modal) return;
+
+      const title = String(job.title || 'Open Position');
+      const meta = document.getElementById('job-detail-meta');
+      if (meta) meta.textContent = job.department || 'Open Position';
+      const titleEl = document.getElementById('job-detail-title');
+      if (titleEl) titleEl.textContent = title;
+      const submeta = document.getElementById('job-detail-submeta');
+      if (submeta) {
+        const bits = [];
+        if (job.location) bits.push(String(job.location));
+        if (job.salary) bits.push('\u20B9 ' + String(job.salary));
+        else bits.push('Salary: Not specified');
+        const statusRaw = String(job.status || 'open').trim();
+        if (statusRaw) bits.push('Status: ' + statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1));
+        submeta.textContent = bits.join(' \u00B7 ');
+        submeta.style.display = bits.length ? '' : 'none';
+      }
+      const content = document.getElementById('job-detail-content');
+      if (content) content.innerHTML = renderJobDetailSections(job);
+
+      currentJobDetail = { jobId: String(job._id || job.id || jobId), jobTitle: title };
+      const applyBtn = document.getElementById('job-detail-apply-btn');
+      if (applyBtn) {
+        applyBtn.onclick = () => {
+          if (applyBtn.disabled || !currentJobDetail) return;
+          const target = { ...currentJobDetail };
+          window.ChromaApp.closeJobDetail();
+          window.ChromaApp.openJobModal(target.jobId, target.jobTitle);
+        };
+      }
+      syncJobDetailApplyState();
+      modal.classList.add('open');
+      modal.classList.add('active');
+      modal.setAttribute('aria-hidden', 'false');
+    },
+
+    closeJobDetail: function () {
+      const modal = document.getElementById('job-detail-modal');
+      if (modal) {
+        modal.classList.remove('open');
+        modal.classList.remove('active');
+        modal.setAttribute('aria-hidden', 'true');
+      }
+      currentJobDetail = null;
+    },
+
     // Job Application Modal
     openJobModal: function (jobId, jobTitle) {
       const modal = document.getElementById('job-modal') || document.getElementById('modal-job');
@@ -3187,6 +3464,24 @@
           ? 'Submit Your CV for Future Opportunities'
           : `Apply for: ${jobTitle || 'Position'}`;
       }
+
+      jobStatusRequestId++;
+      setJobApplyStatus('');
+      setJobSubmitDisabled(false);
+
+      const emailInput = document.querySelector('#form-job input[name="email"]');
+      if (emailInput && !emailInput.dataset.statusBound) {
+        emailInput.dataset.statusBound = '1';
+        emailInput.addEventListener('input', () => {
+          clearTimeout(jobStatusTimer);
+          jobStatusTimer = setTimeout(checkJobApplicationStatus, 450);
+        });
+        emailInput.addEventListener('blur', () => {
+          clearTimeout(jobStatusTimer);
+          checkJobApplicationStatus();
+        });
+      }
+      if (emailInput && emailInput.value.trim()) checkJobApplicationStatus();
     },
 
     closeJobModal: function () {
@@ -3208,13 +3503,23 @@
           body: formData
         });
         const data = await res.json();
+        const appliedJobId = String(formData.get('jobId') || 'general');
+        const appliedEmail = String(formData.get('email') || '').trim().toLowerCase();
         if (data.success) {
+          markJobApplied(appliedJobId, appliedEmail);
           alert(data.notificationSent
             ? 'Your application has been received and emailed to our team. Thank you!'
             : `Your application is saved in the admin portal, but its email notification could not be sent. Please contact ${data.contactEmail || 'our team'}.`);
+          setJobApplyStatus('');
+          setJobSubmitDisabled(false);
           this.closeJobModal();
           form.reset();
         } else {
+          if (res.status === 409 || data.code === 'ALREADY_APPLIED') {
+            markJobApplied(appliedJobId, appliedEmail);
+            setJobApplyStatus('You have already applied for this job with this email address.');
+            setJobSubmitDisabled(true);
+          }
           alert('Error: ' + data.message);
         }
       } catch (err) {

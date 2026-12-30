@@ -11,6 +11,7 @@ const mongoose   = require('mongoose');
 const connectDB = require('./backend/db/connection');
 const { Enquiry, Application, Job, Product, Industry, Project } = require('./backend/db/models');
 const { seedContent } = require('./backend/db/content-seed');
+const { normalizeJobForClient } = require('./backend/lib/jobs');
 const {
   ENQUIRY_TYPES,
   cleanString,
@@ -45,7 +46,7 @@ const MAIL_FROM            = mailRecipient(['SMTP_FROM'], 'contact@chroma-ator.c
 const SALES_EMAIL          = mailRecipient(['SALES_EMAIL', 'NOTIFY_EMAIL'], 'sales@chroma-ator.com');
 const INTERNATIONAL_EMAIL  = mailRecipient(['INTERNATIONAL_EMAIL'], 'parushi@chroma-ator.com');
 const SERVICE_EMAIL        = mailRecipient(['SERVICE_EMAIL'], 'services@chroma-ator.com');
-const APPLICATION_EMAIL    = mailRecipient(['APPLICATION_EMAIL'], SALES_EMAIL);
+const APPLICATION_EMAIL    = mailRecipient(['APPLICATION_EMAIL'], 'parushi@chroma-ator.com');
 
 const ENQUIRY_RECIPIENTS = Object.freeze({
   quote: SALES_EMAIL,
@@ -113,7 +114,11 @@ function rateLimiter(options) {
 app.use('/api', rateLimiter({ windowMs: 15 * 60 * 1000, limit: 300 }));
 app.use(
   ['/api/enquiries', '/api/applications'],
-  rateLimiter({ windowMs: 15 * 60 * 1000, limit: 10 })
+  rateLimiter({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skip: (req) => (req.originalUrl || '').split('?')[0] === '/api/applications/status',
+  })
 );
 
 app.use('/api', (req, res, next) => {
@@ -336,7 +341,8 @@ app.post('/api/enquiries', async (req, res) => {
 app.get('/api/jobs', async (req, res) => {
   try {
     const jobs = await Job.find({ status: 'open' }).sort({ createdAt: -1 });
-    res.json({ success: true, count: jobs.length, data: jobs });
+    const normalized = jobs.map(normalizeJobForClient);
+    res.json({ success: true, count: normalized.length, data: normalized });
   } catch (err) {
     console.error('Failed to fetch jobs:', err.message);
     res.status(500).json({ success: false, message: 'Failed to fetch jobs.' });
@@ -344,6 +350,22 @@ app.get('/api/jobs', async (req, res) => {
 });
 
 // ── Applications ──────────────────────────────────────────────────────────────
+app.post('/api/applications/status', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const jobId = cleanString(body.jobId, 64) || 'general';
+    const email = cleanString(body.email, 254).toLowerCase();
+    if (!isEmail(email)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address.' });
+    }
+    const existing = await Application.exists({ jobId, email });
+    res.json({ success: true, applied: Boolean(existing) });
+  } catch (err) {
+    console.error('Application status check failed:', err.message);
+    res.status(500).json({ success: false, message: 'Failed to check application status.' });
+  }
+});
+
 app.post('/api/applications', upload.single('resume'), async (req, res) => {
   try {
     const body           = req.body || {};
@@ -380,6 +402,15 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
     }
 
+    const existingApplication = await Application.findOne({ jobId, email }).select('_id').lean();
+    if (existingApplication) {
+      return res.status(409).json({
+        success: false,
+        code: 'ALREADY_APPLIED',
+        message: 'You have already applied for this job with this email address.'
+      });
+    }
+
     const originalName = req.file ? safeOriginalName(req.file.originalname) : null;
     const doc = await Application.create({
       jobId, jobTitle,
@@ -392,17 +423,32 @@ app.post('/api/applications', upload.single('resume'), async (req, res) => {
       status: 'applied'
     });
 
+    const resumeSizeKb = req.file ? Math.max(1, Math.round(req.file.size / 1024)) : 0;
+    const attachmentSummary = req.file
+      ? `${originalName || 'resume'} (${resumeSizeKb} KB, ${resumeType.mime})`
+      : 'Not attached';
+
     const notificationSent = await sendNotification({
       id: doc._id.toString(),
       to: APPLICATION_EMAIL,
-      subject: `New job application: ${jobTitle} [${doc._id}]`,
+      subject: `New job application: ${jobTitle} — ${fullName} [${doc._id}]`,
       replyTo: email,
       text: [
-        `Ref: ${doc._id}`, `Position: ${jobTitle}`,
-        `Name: ${fullName}`, `Email: ${email}`, `Phone: ${phone}`,
-        `Experience: ${experience}`, `Current company: ${currentCompany}`,
-        '', 'Cover note:', coverNote || '(none)',
-        `Resume: ${originalName || 'Not attached'}`
+        `Ref: ${doc._id}`,
+        `Position: ${jobTitle}`,
+        '',
+        'Applicant details:',
+        `Name: ${fullName}`,
+        `Email: ${email}`,
+        `Phone: ${phone}`,
+        `Experience: ${experience}`,
+        `Current company: ${currentCompany}`,
+        '',
+        'Resume attachment:',
+        attachmentSummary,
+        '',
+        'Cover note:',
+        coverNote || '(none)'
       ].join('\n'),
       attachments: req.file
         ? [{ filename: originalName || 'resume', content: req.file.buffer, contentType: resumeType.mime }]

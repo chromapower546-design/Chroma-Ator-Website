@@ -28,6 +28,26 @@ html[data-theme="dark"] body {
   color: var(--c-white);
 }
 
+html[data-theme="dark"] .job-apply-status--warn {
+  color: #FDBA74;
+}
+html[data-theme="dark"] .job-card:hover {
+  border-color: rgba(61, 214, 140, .36) !important;
+}
+html[data-theme="dark"] .job-view-details {
+  color: #3DD68C;
+  border-color: rgba(61, 214, 140, .4);
+}
+html[data-theme="dark"] .job-view-details:hover {
+  background: rgba(61, 214, 140, .1);
+  border-color: #3DD68C;
+}
+html[data-theme="dark"] .job-status-badge {
+  background: rgba(61, 214, 140, .12);
+  color: #6ED69A;
+  border-color: rgba(61, 214, 140, .3);
+}
+
 html[data-theme="dark"] ::selection {
   background: rgba(61, 214, 140, .32);
   color: #FFFFFF;

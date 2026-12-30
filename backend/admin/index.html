@@ -212,7 +212,9 @@
     <div class="field"><label>Job Title *</label><input class="fi" type="text" id="job-title" /></div>
     <div class="field"><label>Department</label><input class="fi" type="text" id="job-dept" /></div>
     <div class="field"><label>Location</label><input class="fi" type="text" id="job-location" /></div>
-    <div class="field"><label>Requirements</label><textarea class="fi" id="job-requirements" rows="3"></textarea></div>
+    <div class="field"><label>Job Description</label><textarea class="fi" id="job-description" rows="4" placeholder="Overview of the role and what the candidate will do"></textarea></div>
+    <div class="field"><label>Key Responsibilities (one per line)</label><textarea class="fi" id="job-responsibilities" rows="5" placeholder="Assist in the design and optimisation of gas-based power generation systems&#10;Prepare and review technical specifications"></textarea></div>
+    <div class="field"><label>Requirements / Qualifications</label><textarea class="fi" id="job-requirements" rows="4" placeholder="Qualification, experience and skills"></textarea></div>
     <div class="field"><label>Salary / CTC (e.g. ₹4–6 LPA)</label><input class="fi" type="text" id="job-salary" placeholder="e.g. ₹4–6 LPA or Competitive" /></div>
     <div class="field">
       <label>Status</label>
@@ -661,6 +663,10 @@ function openJobModal(job) {
   document.getElementById('job-title').value        = job ? (job.title || '') : '';
   document.getElementById('job-dept').value         = job ? (job.department || '') : '';
   document.getElementById('job-location').value     = job ? (job.location || '') : '';
+  document.getElementById('job-description').value  = job ? (job.description || '') : '';
+  document.getElementById('job-responsibilities').value = job
+    ? (Array.isArray(job.responsibilities) ? job.responsibilities.join('\n') : (job.responsibilities || ''))
+    : '';
   document.getElementById('job-requirements').value = job ? (job.requirements || '') : '';
   document.getElementById('job-salary').value       = job ? (job.salary || '') : '';
   document.getElementById('job-status').value       = job ? (job.status || 'open') : 'open';
@@ -683,6 +689,9 @@ async function saveJob() {
     title:        document.getElementById('job-title').value.trim(),
     department:   document.getElementById('job-dept').value.trim(),
     location:     document.getElementById('job-location').value.trim(),
+    description:  document.getElementById('job-description').value.trim(),
+    responsibilities: document.getElementById('job-responsibilities').value
+      .split(/\r?\n/).map(line => line.replace(/^[\s\-*•–—]+/, '').trim()).filter(Boolean),
     requirements: document.getElementById('job-requirements').value.trim(),
     salary:       document.getElementById('job-salary').value.trim(),
     status:       document.getElementById('job-status').value

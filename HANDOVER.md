@@ -11,9 +11,25 @@
 - Public marketing site is a hash-routed SPA (`#home`, `#products`, `#about`, `#international`, `#projects`, `#careers`, `#contact`, `#legal`, `#product/<slug>`), served by `server.js` from `public/`.
 - Admin portal is a separate Express app (`backend/admin-server.js` + `backend/admin/index.html`), bound to `127.0.0.1:5001` locally and intentionally **not** declared in `render.yaml`.
 - All dynamic content (products, industries, projects, jobs, enquiries, applications + resume files) lives in MongoDB. Nothing is stored in `uploads/` or `data/`.
-- **Most recent work is uncommitted in the working tree.** The last commits referenced in earlier session notes were `e0023c2` (GAIL project rename) and `ffe0d91` (hero banner swap); everything after that — including all work described in sections 3–6 below — was saved to disk only. Check `git status` before releasing.
+- **Everything is committed; working tree is clean as of `b7cfbb7` (30 Dec 2026, 13:40).** All work in sections 3–6 below is in git history: motion/copy/SEO work in `bbfd5f0`, image optimisation + lazy loading + this handover in `b7cfbb7`.
+- **Recent commits (newest first):**
+
+  | Commit | Date | Summary |
+  |---|---|---|
+  | `b7cfbb7` | 2026-12-30 13:40 | `added handover.md` — this document, lazy loading/async decoding in `app.js` + `index.html` (`app.js?v=14.3`), 147 optimised image files recompressed/resized in place, 3 duplicate `local_asset_*.png` deleted |
+  | `bbfd5f0` | 2026-12-30 12:34 | `added robot.txt and sitemap.txt` — adds `public/robots.txt`, `public/sitemap.xml`; bundles motion/navigation, copy/brand and SEO changes in `app.js`/`index.html`/`styles.css`/`theme-dark.css`; also adds the full `photos/` folder (104 files, 199.8 MB incl. the AI timeline video) |
+  | `d39cfff` / `c9c71c8` / `4d10be6` | 2026-12-11 | Earlier attempts to stop tracking the `photos/` folder (removed then re-added; see section 6A) |
+  | `5b9aea7` | 2026-12-11 10:37 | `desgn changes in projects and about page` |
+  | `0183663` | 2026-12-10 15:35 | `international business section 2 edited` |
+  | `8752598` | 2026-12-10 13:24 | `added the background phot in home page about` |
+  | `a1043d6` | 2026-12-10 12:49 | `changed home` |
+  | `ffe0d91` | 2026-12-10 12:40 | `Use new Chroma-Ator brand banner as the home hero background` |
+  | `1a4463f` | 2026-12-10 12:11 | `added the click me animation` |
+  | `e0023c2` | 2026-12-10 11:02 | `Rename GAIL project to GAIL India Integrated Composite Dispensing Units` |
+
 - Another editor may have concurrent work in the same working tree (parallax / dark-theme experiments were in progress). Review diffs file-by-file before committing; do not stage blindly.
 - **Known production blockers outside the code:** see section 8.
+- **Note on `photos/`:** despite the earlier "Stop tracking photos folder" commits, `photos/` is **currently tracked in HEAD** (104 files, 199.8 MB). It is not inside `public/` and not served/deployed by Express, but it does bloat the git repo and Render clone. See section 6A before deciding whether to untrack it.
 
 ---
 
@@ -52,7 +68,7 @@ Verification tooling used throughout: headless Chrome over CDP with throwaway sc
 
 ---
 
-## 4. Motion & navigation enhancements (uncommitted)
+## 4. Motion & navigation enhancements (committed — `bbfd5f0`)
 
 All in `public/app.js` + `public/styles.css` (+ dark overrides in `public/theme-dark.css`).
 
@@ -79,7 +95,7 @@ All in `public/app.js` + `public/styles.css` (+ dark overrides in `public/theme-
 
 ---
 
-## 5. Copy, brand and typography fixes (uncommitted)
+## 5. Copy, brand and typography fixes (committed — `bbfd5f0`)
 
 All verified against rendered copy:
 
@@ -100,7 +116,7 @@ All verified against rendered copy:
 
 ---
 
-## 6. SEO and image optimisation (uncommitted)
+## 6. SEO and image optimisation (committed — SEO `bbfd5f0`, images `b7cfbb7`)
 
 ### SEO
 - Added `public/robots.txt`:
@@ -116,7 +132,7 @@ All verified against rendered copy:
 - **Removed** `public/local_asset_0.png`, `local_asset_1.png`, `local_asset_2.png` (byte-identical copies of `chroma-ator-logo.png`, unreferenced).
 - **Lazy loading:** added `loading="lazy" decoding="async"` to below-fold `<img>` elements in `public/app.js` (product cards, client logos, About/International imagery, project gallery, catalog/modal images) and the footer logo in `public/index.html`. Only the nav logo is eager; the project lightbox `<img>` is created and populated dynamically on open.
 - Originals backed up (outside repo) at `C:\Users\sales\AppData\Local\Temp\opencode\public-image-backup\` — restore from there if a rollback is needed.
-- **Left untouched:** `photos/` (139.7 MB source material at repo root, outside `public/`, not deployed) and ~49 unreferenced leftovers inside `public/images` (`_cand-*`, `try-*`, alternate factory photos etc.). They don't affect page weight since nothing requests them, but they still ship in the deploy — delete only after confirming with the other editor.
+- **Left untouched:** `photos/` (199.8 MB source material at repo root, outside `public/`, not served by Express) and ~49 unreferenced leftovers inside `public/images` (`_cand-*`, `try-*`, alternate factory photos etc.). They don't affect page weight since nothing requests them, but they still ship in the deploy — delete only after confirming with the other editor. `photos/` is currently tracked in git (see section 6A).
 
 ### Cache-busting versions (current in `public/index.html`)
 | Asset | Query |
@@ -131,9 +147,25 @@ All verified against rendered copy:
 
 Bump the relevant `?v=` whenever editing a CSS/JS file (other editor also relies on this).
 
+## 6A. AI video generation & `photos/` audit (committed — `bbfd5f0`)
+
+### AI video generation — `photos/Timeline/Chroma_Ator_Timeline_45s.mp4`
+
+- **What it is:** a 45-second, 1920×1080 company-timeline video generated as an AI video exercise, sitting in `photos/Timeline/` next to its 13 source stills (6 founder shots in `Pankaj  saini/` — `IMG_4265/4267/4273/4278/4331/4340.JPG`; 7 factory/genset shots — `DSC02117.JPG`, `fac 2 049 - Copy.JPG`, `fac 2 061.JPG`, `Factory 024.JPG`, `Factory 064.JPG`, `Gas genset 016.JPG`, `Gas genset 021.JPG`).
+- **File facts:** 61,562 KB (63,039,090 bytes, ~60.1 MiB), 45.00 s, 1920×1080, ~11.2 Mbps, single video track, **no audio**, MPEG-4 Part 2 (`mp4v` FourCC), encoded with FFmpeg (`Lavf` / `Lavc58.134.100`), `moov` atom at end of file (**not** faststart — remux with `ffmpeg -i in.mp4 -c copy -movflags +faststart out.mp4` before any web playback).
+- **Where it is used:** **nowhere on the site.** No code in `public/` (or anywhere in the repo) references the `.mp4` or `Chroma_Ator_Timeline_45s`; there is no `<video>` element in `index.html` or `app.js`. It is not under `public/`, so Express never serves it and it does not affect page weight or Render runtime.
+- **Git status:** committed in `bbfd5f0` (`added robot.txt and sitemap.txt`) along with the rest of `photos/`, so the 63 MB video is now in the repository. Earlier commits `4d10be6` / `d39cfff` tried to remove `photos/` and `c9c71c8` re-added it; `bbfd5f0` accidentally re-added all 104 files. If it should not ship in the repo, untrack `photos/` again (add to `.gitignore`, `git rm -r --cached photos`, and consider history rewrite given the 63 MB blob).
+
+### `photos/` folder audit (checked 30 Dec 2026)
+
+- **Contents:** 104 files, **199.8 MB** total — 103 still images (client logos, plant photos, factory/founder photos, `Timeline/` stills, etc.) and 1 video (`Timeline/Chroma_Ator_Timeline_45s.mp4`, 61.5 MB = ~31% of the folder).
+- **Tracked by git:** yes — all 104 files (199.8 MB) are in HEAD (`git ls-files photos` = 104), even though the commit message `d39cfff` says “Stop tracking photos folder”. Working tree is clean, so nothing is missing from the commit.
+- **Served by the website:** no — it is outside `public/`; `server.js` serves only `public/`. None of the 49 "unreferenced" leftovers in `public/images` matched anything in `photos/` by hash. The `Timeline/` source stills are likewise not used by any page.
+- **Recommendation:** decide whether `photos/` should be in the repo at all. If not, untrack it (keep local copy), and purge the 63 MB video + large source photos from history before making the repo public; if the timeline video is going to be published, re-encode to H.264/WebM with audio + faststart and host it under `public/` (or a CDN), not in `photos/`.
+
 ---
 
-## 7. Verification summary for the uncommitted work
+## 7. Verification summary for the committed work
 
 - **Counters:** at a 430 px-tall viewport, stats stay at final text until scrolled into view, then animate through 26 distinct intermediate states to exact final values (`1995`, `~5,000`, `170+`, `₹200 Mn`); stat block positions unchanged before/during/after. Reduced motion → final values instantly.
 - **Route transition:** `route-transition` + `route-enter` (0.3 s) present immediately on navigation, cleared after with `transform: none`, `opacity: 1`; scroll reset to 0; dot rail removed on leaving.
@@ -149,7 +181,7 @@ Bump the relevant `?v=` whenever editing a CSS/JS file (other editor also relies
 
 1. **MongoDB Atlas Network Access:** Render runtime previously failed with `MongoDB connection failed ... IP that isn't whitelisted`. Add `0.0.0.0/0` (or Render egress CIDRs) in Atlas → Network Access, then redeploy.
 2. **Render free plan blocks outbound SMTP (25/465/587):** enquiry/application emails will not send (records still save to MongoDB). Needs a paid Render instance or an HTTP email API (Resend/Brevo/SendGrid or port-2525 relay). `notificationSent: false` is returned in the API response but currently nothing surfaces it in the admin UI.
-3. **Git history contains an old `chroma2026!` credential and PII.** Purge history (`git filter-repo` / BFG) and rotate anything that ever touched the repo (admin password, SMTP password, Atlas credentials, `ADMIN_SECRET`). Do this before making the repository public or adding new collaborators. No git commands were run during this work.
+3. **Git history contains an old admin credential and PII.** Purge history (`git filter-repo` / BFG) and rotate anything that ever touched the repo (admin password, SMTP password, Atlas credentials, `ADMIN_SECRET`). Do this before making the repository public or adding new collaborators. The repo history also carries ~200 MB of `photos/` (including the 63 MB timeline video) from the add/remove/re-add cycle — a good candidate for the same history cleanup.
 
 ---
 
@@ -199,10 +231,12 @@ public/chroma-ator-logo.png  palette-optimised 480w (source backed up outside re
 public/product-gas-*.png     palette-optimised
 public/images/peso-approved.png, cpcb-approved.png   resized 400w + palette
 public/local_asset_*.png     deleted (byte-identical duplicates of logo, unreferenced)
+photos/Timeline/Chroma_Ator_Timeline_45s.mp4   AI-generated 45s timeline video, 63 MB, committed in bbfd5f0, not used by the site (section 6A)
+photos/Timeline/*.JPG (13)    source stills for the timeline video (founder + factory/genset), committed in bbfd5f0
 HANDOVER.md                  this file
 ```
 
-Unchanged this session: `server.js`, `backend/**`, `package.json`, `package-lock.json`, `render.yaml`, `.env*`.
+Commits: `bbfd5f0` (motion, copy/brand, SEO, `photos/`), `b7cfbb7` (image optimisation, lazy loading, this file). Unchanged this session: `server.js`, `backend/**`, `package.json`, `package-lock.json`, `render.yaml`, `.env*`.
 
 ---
 
@@ -214,5 +248,5 @@ Unchanged this session: `server.js`, `backend/**`, `package.json`, `package-lock
 - **Hash-router + dot-nav:** the section dot buttons deliberately don’t use `href="#id"` (it would trigger the hash router). Keep them as buttons calling `scrollIntoView`.
 - **Route transition transforms `#app-main`**, so anything `position: fixed` inside it will behave like `absolute` during the 300 ms animation; the dot rail and progress bar live outside `#app-main` for that reason.
 - **`animationend` bubbles:** route-transition removal filters `event.target === appContainer` and `animationName === 'route-enter'` so child animations (e.g. `wixBoldWave`) can’t cut the transition short.
-- **Don’t delete `photos/`** or the unreferenced candidates in `public/images` without checking with the other editor — some may be intended for future content.
-- **No git commands were run by the agent.** Use `git status` / `git diff` yourself to review and commit; keep the other editor’s parallax/dark-theme work in mind.
+- **Don’t delete `photos/`** or the unreferenced candidates in `public/images` without checking with the other editor — some may be intended for future content. `photos/` is currently tracked in git (199.8 MB, including the 63 MB AI timeline video) even though it is not served; see section 6A.
+- **Git:** read-only git checks (`status`, `log`, `show`) were used only to verify commit state on 30 Dec 2026 — working tree clean at `b7cfbb7`. No commits, pushes, history rewrites or branch changes were made by the agent. Keep the other editor’s parallax/dark-theme work in mind.

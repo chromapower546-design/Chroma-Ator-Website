@@ -32,8 +32,8 @@
 
   <!-- Master Stylesheet -->
   <link rel="stylesheet" href="/emergent_theme.css?v=2.9" />
-  <link rel="stylesheet" href="/styles.css?v=10.7" />
-  <link rel="stylesheet" href="/theme-dark.css?v=1.9" />
+  <link rel="stylesheet" href="/styles.css?v=11.0" />
+  <link rel="stylesheet" href="/theme-dark.css?v=2.2" />
 
   <!-- Tailwind Config Layer -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -432,11 +432,36 @@
             <label>Cover Note / Key Achievements</label>
             <textarea name="coverNote" rows="3" placeholder="Brief summary of your background..."></textarea>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">
+          <p id="job-apply-status" class="job-apply-status job-apply-status--warn" role="status" aria-live="polite" style="display:none;"></p>
+          <button type="submit" id="job-submit-btn" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
             Submit Application
           </button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       JOB DETAIL MODAL
+  ============================================================ -->
+  <div class="modal-overlay modal-backdrop" id="job-detail-modal" role="dialog" aria-modal="true" aria-labelledby="job-detail-title" aria-hidden="true">
+    <div class="modal-box modal-container job-detail-modal">
+      <div class="modal-header">
+        <div>
+          <span class="badge badge-green" id="job-detail-meta" style="margin-bottom:10px">Open Position</span>
+          <h3 class="t-h3" id="job-detail-title">Job Details</h3>
+          <p class="t-small text-muted" id="job-detail-submeta" style="margin-top:6px"></p>
+        </div>
+        <button type="button" class="modal-header__close" onclick="window.ChromaApp&&ChromaApp.closeJobDetail()" aria-label="Close job details">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="job-detail-content" class="job-detail"></div>
+        <button type="button" id="job-detail-apply-btn" class="btn btn-primary job-detail__apply">
+          Apply Now
+        </button>
       </div>
     </div>
   </div>
@@ -472,7 +497,7 @@
   <script src="/vendor/lucide.min.js"></script>
   <script src="/globe.js?v=3.5"></script>
   <script src="/theme.js?v=1.0"></script>
-  <script src="/app.js?v=14.3"></script>
+  <script src="/app.js?v=14.8"></script>
   <script type="module" src="/js/3d/viewer.js?v=1.9"></script>
 
 </body>

@@ -142,7 +142,7 @@ cp .env.example .env
 | `SALES_EMAIL` | No | `sales@chroma-ator.com` | Recipient for quote, product, contact, and distributor enquiries. |
 | `INTERNATIONAL_EMAIL` | No | `parushi@chroma-ator.com` | Recipient for international enquiries. |
 | `SERVICE_EMAIL` | No | `services@chroma-ator.com` | Recipient for service and technical support requests. |
-| `APPLICATION_EMAIL` | No | `SALES_EMAIL` | Recipient for job applications. |
+| `APPLICATION_EMAIL` | No | `parushi@chroma-ator.com` | Recipient for job applications. |
 
 > **Never commit `.env`.** It is already listed in `.gitignore`. Restart both servers after changing environment values.
 
