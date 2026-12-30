@@ -927,7 +927,7 @@
             ${(STATE.products.slice(0, 6)).map(p => `
               <div class="glass-panel overflow-hidden flex flex-col group">
                 <div class="relative h-56 overflow-hidden">
-                  <img src="${p.homeImage || p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" />
+                  <img src="${p.homeImage || p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" loading="lazy" decoding="async" />
                   <span class="absolute top-4 left-4 badge-emerald">${p.group}</span>
                 </div>
                 <div class="p-6 flex-1 flex flex-col justify-between">
@@ -1208,7 +1208,7 @@
                 <span class="product-3d-spinner"></span>
                 <span>Building 3D model</span>
               </div>
-              <img class="product-3d-fallback" id="product-3d-fallback" src="${active.image}" alt="${active.alt}" />
+              <img class="product-3d-fallback" id="product-3d-fallback" src="${active.image}" alt="${active.alt}" loading="lazy" decoding="async" />
               <span class="product-3d-hint">Drag to orbit  ·  double-click to reset</span>
               <span class="product-3d-live"><span class="product-3d-live-dot"></span> Real-time 3D</span>
               <div class="product-3d-caption">
@@ -1354,7 +1354,7 @@
             ${filtered.map(p => `
               <div class="glass-panel overflow-hidden flex flex-col group">
                 <div class="relative h-60 overflow-hidden">
-                  <img src="${p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" />
+                  <img src="${p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" loading="lazy" decoding="async" />
                   <span class="absolute top-4 left-4 badge-emerald">${p.group}</span>
                 </div>
                 <div class="p-6 flex-1 flex flex-col justify-between">
@@ -1456,7 +1456,7 @@
 
     const certBadges = `
       <div class="catalog-cert-badges">
-        <img src="/images/peso-approved.png" alt="PESO Approved" class="catalog-cert-badge" draggable="false" />
+        <img src="/images/peso-approved.png" alt="PESO Approved" class="catalog-cert-badge" loading="lazy" decoding="async" draggable="false" />
       </div>`;
 
     return [
@@ -1473,7 +1473,7 @@
             <p class="catalog-cover__tagline">${product.tagline || ''}</p>
             <span class="catalog-approval">${approvalText}</span>
             <div class="catalog-cover__image">
-              <img src="${product.image}" alt="${product.name}" draggable="false" />
+              <img src="${product.image}" alt="${product.name}" loading="lazy" decoding="async" draggable="false" />
             </div>
             <div class="catalog-cover__meta">
               <span>Catalog Ref: ${ref}</span>
@@ -1594,7 +1594,7 @@
           <div class="catalog-extra-images">
             ${product.extraImages.map(img => `
               <figure class="catalog-extra-img">
-                <img src="${img.src}" alt="${img.caption}" draggable="false" />
+                <img src="${img.src}" alt="${img.caption}" loading="lazy" decoding="async" draggable="false" />
                 ${img.caption ? `<figcaption>${img.caption}</figcaption>` : ''}
               </figure>
             `).join('')}
@@ -1630,7 +1630,7 @@
             ${STATE.products.map((p, index) => `
               <article class="glass-panel motion-card overflow-hidden flex flex-col group" style="--motion-delay:${index * 50}ms">
                 <div class="relative h-48 overflow-hidden">
-                  <img src="${p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" draggable="false" />
+                  <img src="${p.image}" alt="${p.name}" class="w-full h-full object-contain p-3" loading="lazy" decoding="async" draggable="false" />
                   <span class="absolute top-4 left-4 badge-emerald">${p.group}</span>
                   <span class="absolute top-4 right-4 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-white/80 text-gold border border-gold/40">VIEW ONLY</span>
                 </div>
@@ -1781,7 +1781,7 @@
             </div>
             <div class="lg:col-span-6">
               <figure class="about-company-figure">
-                <img class="about-company-image" src="/images/about-oil-gas.jpg" alt="Oil refinery distillation towers and flare stacks at dusk" />
+                <img class="about-company-image" src="/images/about-oil-gas.jpg" alt="Oil refinery distillation towers and flare stacks at dusk" loading="lazy" decoding="async" />
               </figure>
             </div>
           </div>
@@ -1793,7 +1793,7 @@
           <div class="founder-message">
             <figure class="founder-portrait founder-portrait--photo motion-card" style="--motion-delay:80ms">
               <div class="founder-photo-frame">
-                <img src="/images/founder-pankaj-saini.jpg" alt="Pankaj Saini, Founder and Managing Director of Chroma-Ator" />
+                <img src="/images/founder-pankaj-saini.jpg" alt="Pankaj Saini, Founder and Managing Director of Chroma-Ator" loading="lazy" decoding="async" />
               </div>
               <figcaption>
                 <strong>Mr. Pankaj Saini</strong>
@@ -1853,10 +1853,10 @@
           </div>
           <div class="factory-gallery">
             <figure class="factory-shot factory-shot--feature motion-card" style="--motion-delay:0ms">
-              <img src="/images/about-factory-exterior.jpg" alt="Chroma-Ator manufacturing facility exterior with company signage" loading="lazy" />
+              <img src="/images/about-factory-exterior.jpg" alt="Chroma-Ator manufacturing facility exterior with company signage" loading="lazy" decoding="async" />
             </figure>
             <figure class="factory-shot factory-shot--feature factory-shot--tall motion-card" style="--motion-delay:80ms">
-              <img src="/images/about-factory-interior.jpg" alt="Gas genset assembly floor inside the Chroma-Ator manufacturing facility" loading="lazy" />
+              <img src="/images/about-factory-interior.jpg" alt="Gas genset assembly floor inside the Chroma-Ator manufacturing facility" loading="lazy" decoding="async" />
             </figure>
           </div>
           <p class="factory-gallery__note">Gas genset assembly and testing bays at our manufacturing facility in India.</p>
@@ -2001,28 +2001,28 @@
             <h3 class="intl-subhead">Main Products</h3>
             <div class="intl-product-grid">
               <article class="intl-product-card">
-                <div class="intl-media intl-media--product"><img src="/images/intl-gas-genset.jpg" alt="Chroma-Ator gas genset" loading="lazy" /></div>
+                <div class="intl-media intl-media--product"><img src="/images/intl-gas-genset.jpg" alt="Chroma-Ator gas genset" loading="lazy" decoding="async" /></div>
                 <div class="intl-product-card__body">
                   <h4>Gas Gensets</h4>
                   <p>Gas-powered generator solutions for industrial, commercial and infrastructure power requirements.</p>
                 </div>
               </article>
               <article class="intl-product-card">
-                <div class="intl-media intl-media--product"><img src="/images/intl-dfs.jpg" alt="Chroma-Ator dual fuel system" loading="lazy" /></div>
+                <div class="intl-media intl-media--product"><img src="/images/intl-dfs.jpg" alt="Chroma-Ator dual fuel system" loading="lazy" decoding="async" /></div>
                 <div class="intl-product-card__body">
                   <h4>Dual Fuel Systems (DFS)</h4>
                   <p>Systems designed to operate compatible diesel engines using diesel and gaseous fuel simultaneously.</p>
                 </div>
               </article>
               <article class="intl-product-card">
-                <div class="intl-media intl-media--product"><img src="/images/intl-mru.jpg" alt="Chroma-Ator mobile refuelling unit truck" loading="lazy" /></div>
+                <div class="intl-media intl-media--product"><img src="/images/intl-mru.jpg" alt="Chroma-Ator mobile refuelling unit truck" loading="lazy" decoding="async" /></div>
                 <div class="intl-product-card__body">
                   <h4>Mobile Refuelling Units (MRU)</h4>
                   <p>Mobile gas refuelling solutions available in motor-driven and engine-driven configurations.</p>
                 </div>
               </article>
               <article class="intl-product-card">
-                <div class="intl-media intl-media--product"><img src="/images/cdu-unit.jpg" alt="Chroma-Ator composite dispensing unit" loading="lazy" /></div>
+                <div class="intl-media intl-media--product"><img src="/images/cdu-unit.jpg" alt="Chroma-Ator composite dispensing unit" loading="lazy" decoding="async" /></div>
                 <div class="intl-product-card__body">
                   <h4>Composite Dispensing Units (CDU)</h4>
                   <p>Composite-based gas dispensing solutions for fixed and specialised applications.</p>
@@ -2054,7 +2054,7 @@
             </div>
             <div class="intl-presence-grid">
               <article class="intl-presence-card">
-                <div class="intl-media intl-media--presence"><img src="/images/intl-uae.jpg?v=3" alt="Chroma-Ator UAE and Middle East International Business Hub - Dubai Marina skyline" loading="lazy" /></div>
+                <div class="intl-media intl-media--presence"><img src="/images/intl-uae.jpg?v=3" alt="Chroma-Ator UAE and Middle East International Business Hub - Dubai Marina skyline" loading="lazy" decoding="async" /></div>
                 <div class="intl-presence-card__body">
                   <span>UAE</span>
                   <h3>International Business Office</h3>
@@ -2062,7 +2062,7 @@
                 </div>
               </article>
               <article class="intl-presence-card">
-                <div class="intl-media intl-media--presence"><img src="/images/intl-india.jpg?v=3" alt="Chroma-Ator India Manufacturing &amp; Engineering Foundation - India Gate, New Delhi" loading="lazy" /></div>
+                <div class="intl-media intl-media--presence"><img src="/images/intl-india.jpg?v=3" alt="Chroma-Ator India Manufacturing &amp; Engineering Foundation - India Gate, New Delhi" loading="lazy" decoding="async" /></div>
                 <div class="intl-presence-card__body">
                   <span>India</span>
                   <h3>Manufacturing &amp; Engineering</h3>
@@ -2320,7 +2320,7 @@
             <!-- Image Card -->
             <div class="lg:col-span-5">
               <div class="glass-panel overflow-hidden p-2">
-                <img src="${product.image}" alt="${product.name}" class="w-full h-80 object-contain rounded-xl bg-[#F7F8F6] p-3" />
+                <img src="${product.image}" alt="${product.name}" class="w-full h-80 object-contain rounded-xl bg-[#F7F8F6] p-3" loading="lazy" decoding="async" />
               </div>
             </div>
           </div>
@@ -2445,7 +2445,7 @@
                 <a href="#projects" class="home-project-card motion-card" style="--motion-delay:${index * 70}ms" aria-label="View ${project.title} on the projects page">
                   <div class="home-project-card__media">
                     ${photo
-                      ? `<img src="${photo}" alt="${project.title}" loading="lazy" />`
+                      ? `<img src="${photo}" alt="${project.title}" loading="lazy" decoding="async" />`
                       : `<div class="home-project-card__placeholder"><i data-lucide="${project.icon || 'droplets'}" class="w-10 h-10"></i></div>`}
                   </div>
                   <div class="home-project-card__body">
@@ -2483,7 +2483,7 @@
       ['tough-security.jpg', 'Tough Security Services']
     ];
     const logos = clients
-      .map(([file, alt]) => `<img src="/images/clients/${file}" alt="${alt}" />`)
+      .map(([file, alt]) => `<img src="/images/clients/${file}" alt="${alt}" loading="lazy" decoding="async" />`)
       .join('');
 
     return `
@@ -2524,7 +2524,7 @@
                 <div class="md:col-span-5 project-gallery">
                   ${photos.length
                     ? `<div class="project-gallery__stage" data-photos='${JSON.stringify(photos)}' data-index="0" data-title="${project.title}">
-                         <img class="project-gallery__img--front" src="${photos[0]}" alt="${project.title} — photo 1" loading="lazy" />
+                         <img class="project-gallery__img--front" src="${photos[0]}" alt="${project.title} — photo 1" loading="lazy" decoding="async" />
                          ${photos.length > 1
                            ? `<button type="button"
                                 class="project-gallery__arrow project-gallery__arrow--prev"
