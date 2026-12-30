@@ -205,6 +205,230 @@
     observer.observe(heading);
   }
 
+  // ================= STAT COUNTERS =================
+  // Any element with data-count-to counts up from zero the first time it
+  // scrolls into view. Markup keeps the final value, so with reduced motion
+  // or no JavaScript the real numbers are shown immediately.
+  let statCounterObserver = null;
+
+  function setupStatCounters() {
+    if (statCounterObserver) {
+      statCounterObserver.disconnect();
+      statCounterObserver = null;
+    }
+
+    const elements = [...appContainer.querySelectorAll('[data-count-to]')];
+    if (!elements.length) return;
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window) || typeof window.requestAnimationFrame !== 'function') return;
+
+    const formatValue = (el, value) => {
+      const rounded = Math.round(value);
+      const number = el.dataset.countGroup === 'true' ? rounded.toLocaleString('en-US') : String(rounded);
+      return `${el.dataset.countPrefix || ''}${number}${el.dataset.countSuffix || ''}`;
+    };
+
+    const animate = (el) => {
+      const target = Number(el.dataset.countTo);
+      if (!Number.isFinite(target)) return;
+
+      const duration = Math.max(500, parseInt(el.dataset.countDuration || '1400', 10) || 1400);
+      const finalText = el.textContent.trim();
+      // Hold the final width so counting digits never nudge neighbouring stats.
+      const finalWidth = el.getBoundingClientRect().width;
+      if (finalWidth > 0) el.style.minWidth = `${finalWidth}px`;
+
+      const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+      const start = window.performance.now();
+      const tick = (now) => {
+        const progress = Math.min(1, (now - start) / duration);
+        if (progress >= 1) {
+          el.textContent = finalText;
+          return;
+        }
+        el.textContent = formatValue(el, target * easeOutCubic(progress));
+        window.requestAnimationFrame(tick);
+      };
+
+      el.textContent = formatValue(el, 0);
+      window.requestAnimationFrame(tick);
+    };
+
+    statCounterObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        statCounterObserver.unobserve(entry.target);
+        animate(entry.target);
+      });
+    }, { threshold: 0.4 });
+
+    elements.forEach(el => statCounterObserver.observe(el));
+  }
+
+  // ================= ROUTE TRANSITIONS =================
+  let hasRenderedRoute = false;
+  let routeTransitionTimer = 0;
+  let routeTransitionHandler = null;
+
+  function playRouteTransition() {
+    if (!hasRenderedRoute) {
+      hasRenderedRoute = true;
+      return;
+    }
+
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
+    if (routeTransitionHandler) {
+      appContainer.removeEventListener('animationend', routeTransitionHandler);
+      routeTransitionHandler = null;
+    }
+    window.clearTimeout(routeTransitionTimer);
+    appContainer.classList.remove('route-transition');
+    // Force a reflow so the animation restarts on every route change.
+    void appContainer.offsetWidth;
+    appContainer.classList.add('route-transition');
+
+    const finish = () => {
+      window.clearTimeout(routeTransitionTimer);
+      if (routeTransitionHandler) {
+        appContainer.removeEventListener('animationend', routeTransitionHandler);
+        routeTransitionHandler = null;
+      }
+      appContainer.classList.remove('route-transition');
+    };
+    routeTransitionHandler = (event) => {
+      if (event.target === appContainer && event.animationName === 'route-enter') finish();
+    };
+    appContainer.addEventListener('animationend', routeTransitionHandler);
+    routeTransitionTimer = window.setTimeout(finish, 480);
+  }
+
+  // ================= SCROLL PROGRESS BAR =================
+  let scrollProgressFrame = 0;
+
+  function updateScrollProgress() {
+    scrollProgressFrame = 0;
+    const bar = document.getElementById('scroll-progress-bar');
+    if (!bar) return;
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+    bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+  }
+
+  function queueScrollProgress() {
+    if (scrollProgressFrame) return;
+    scrollProgressFrame = window.requestAnimationFrame(updateScrollProgress);
+  }
+
+  function setupScrollProgress() {
+    if (!document.getElementById('scroll-progress-bar')) return;
+    window.addEventListener('scroll', queueScrollProgress, { passive: true });
+    window.addEventListener('resize', queueScrollProgress);
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(queueScrollProgress).observe(document.body);
+    }
+    updateScrollProgress();
+  }
+
+  // ================= SECTION DOT NAVIGATION =================
+  const SECTION_DOTS = {
+    about: [
+      { target: 'about-company', label: 'Overview' },
+      { target: 'about-founder', label: 'Founder' },
+      { target: 'about-journey', label: 'Journey' },
+      { target: 'factory', label: 'Facility' },
+      { target: 'about-why', label: 'Why Chroma-Ator' },
+      { target: 'about-purpose', label: 'Purpose' },
+    ],
+    international: [
+      { target: 'intl-about', label: 'About' },
+      { target: 'intl-who', label: 'Network' },
+      { target: 'intl-products', label: 'Products' },
+      { target: 'intl-presence', label: 'Presence' },
+      { target: 'intl-globe', label: 'Global Reach' },
+      { target: 'intl-markets', label: 'Industries' },
+      { target: 'intl-partners', label: 'Partnership' },
+      { target: 'intl-contact', label: 'Contact' },
+    ],
+  };
+  let sectionDotsCleanup = null;
+
+  function setupSectionDots(route) {
+    if (sectionDotsCleanup) {
+      sectionDotsCleanup();
+      sectionDotsCleanup = null;
+    }
+
+    const items = route ? SECTION_DOTS[route] : null;
+    if (!items || !items.length) return;
+
+    const targets = items
+      .map(item => ({ item, el: document.getElementById(item.target) }))
+      .filter(entry => entry.el);
+    if (!targets.length) return;
+
+    const rail = document.createElement('nav');
+    rail.className = 'section-dots';
+    rail.setAttribute('aria-label', route === 'about' ? 'About page sections' : 'International business page sections');
+    rail.innerHTML = targets.map(({ item }) => `
+      <button type="button" class="section-dots__dot" data-section-target="${item.target}" aria-label="Scroll to ${escapeHtml(item.label)}">
+        <span class="section-dots__mark" aria-hidden="true"></span>
+        <span class="section-dots__label" aria-hidden="true">${escapeHtml(item.label)}</span>
+      </button>
+    `).join('');
+    document.body.appendChild(rail);
+
+    const buttons = [...rail.querySelectorAll('.section-dots__dot')];
+    const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const onClick = (event) => {
+      const button = event.currentTarget;
+      const target = document.getElementById(button.dataset.sectionTarget);
+      if (!target) return;
+      target.scrollIntoView({ behavior: prefersReduced() ? 'instant' : 'smooth', block: 'start' });
+    };
+    buttons.forEach(button => button.addEventListener('click', onClick));
+
+    let frame = 0;
+    let activeIndex = -2;
+    const updateActive = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let index = -1;
+      targets.forEach((entry, i) => {
+        if (entry.el.getBoundingClientRect().top <= line) index = i;
+      });
+      if (atBottom) index = targets.length - 1;
+      if (index === activeIndex) return;
+      activeIndex = index;
+      buttons.forEach((button, i) => {
+        const active = i === index;
+        button.classList.toggle('is-active', active);
+        if (active) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    const queueUpdate = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(updateActive);
+    };
+
+    window.addEventListener('scroll', queueUpdate, { passive: true });
+    window.addEventListener('resize', queueUpdate);
+    updateActive();
+
+    sectionDotsCleanup = () => {
+      window.removeEventListener('scroll', queueUpdate);
+      window.removeEventListener('resize', queueUpdate);
+      if (frame) window.cancelAnimationFrame(frame);
+      buttons.forEach(button => button.removeEventListener('click', onClick));
+      rail.remove();
+    };
+  }
+
   let homeParallaxCleanup = null;
 
   function setupHomeParallax() {
@@ -275,7 +499,7 @@
     corporateMapQuery: "Chroma Power Systems India Private Limited, G-85, Preet Vihar, New Delhi 110092",
     manufacturingAddress: "F-377, RIICO Industrial Growth Centre Extension, Dholpur, Rajasthan, India",
     international: {
-      company: "CHROMA-ATOR INTERNATIONAL FZ LLC",
+      company: "Chroma-Ator International FZ LLC",
       office: "Compass Building - Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates",
       phones: [
         { label: "UAE", display: "+971 585996045", tel: "+971585996045" },
@@ -333,6 +557,7 @@
   async function init() {
     setupNavEvents();
     setupDropdownEvents();
+    setupScrollProgress();
     window.addEventListener('hashchange', handleRouting);
 
     // Product, industry, and project content is served from MongoDB. Wait for
@@ -504,7 +729,8 @@
 
     STATE.route = route;
     if (route !== 'industries') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // Jump to the top instantly so the new view fades in from its own start.
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
 
     // Close mobile drawer on route change
@@ -593,6 +819,11 @@
     if (window.lucide) {
       window.lucide.createIcons();
     }
+
+    playRouteTransition();
+    setupStatCounters();
+    setupSectionDots(route === 'about' || route === 'international' ? route : null);
+    queueScrollProgress();
   }
 
   // ================= VIEW TEMPLATES =================
@@ -612,7 +843,7 @@
           <!-- Status Pill -->
         <div class="home-hero-status inline-flex items-center gap-2.5 px-4 py-1.5 border border-white/10 backdrop-blur-md mb-8">
             <span class="w-2.5 h-2.5 rounded-full bg-neon-emerald shadow-[0_0_10px_#00e676]"></span>
-            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 • A Legacy of 30 Years</span>
+            <span class="text-xs font-mono tracking-wider text-pearl uppercase">Since 1995 • 30+ Years of Engineering</span>
           </div>
 
           <!-- Main Heading -->
@@ -1107,10 +1338,10 @@
               Products &amp; Solutions
             </h1>
             <p class="text-muted mt-3 text-base">
-              Explore Chroma Ator's range of power generation equipment, industrial systems and specialised solutions.
+              Explore Chroma-Ator's range of power generation equipment, industrial systems and specialised solutions.
             </p>
             <p class="text-muted mt-3 text-base">
-              Our portfolio includes gas engines and generators, Duel Fuel Systems, Mobile Refuelling Units and additional industrial equipment. We work with customers to understand their technical and commercial requirements and coordinate suitable project solutions.
+              Our portfolio includes gas engines and generators, Dual-Fuel Systems, Mobile Refuelling Units and additional industrial equipment. We work with customers to understand their technical and commercial requirements and coordinate suitable project solutions.
             </p>
             <p class="text-muted mt-3 text-base">
               Contact our team to discuss product specifications, availability and application requirements.
@@ -1218,7 +1449,7 @@
 
     const pageFoot = (pageNumber) => `
       <footer class="catalog-page__foot">
-        <span>Chroma Power Systems India Pvt. Ltd.  ·  ${CONTACT.sales.emails[0]}  ·  ${CONTACT.sales.phones[1] || CONTACT.sales.phones[0]}</span>
+        <span>Chroma Power Systems India Private Limited  ·  ${CONTACT.sales.emails[0]}  ·  ${CONTACT.sales.phones[1] || CONTACT.sales.phones[0]}</span>
         <span>${ref}  ·  Edition 2026</span>
       </footer>
     `;
@@ -1524,7 +1755,7 @@
 
   function renderAboutView() {
     appContainer.innerHTML = `
-      <section class="about-company py-20 pt-32">
+      <section class="about-company py-20 pt-32" id="about-company">
         <div class="container mx-auto px-6">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div class="lg:col-span-6">
@@ -1536,16 +1767,16 @@
                 Chroma-Ator is an engineering and industrial solutions company with a history spanning over three decades. Our business has evolved across power generation, gas engines, industrial equipment and energy-related applications.
               </p>
               <p class="text-lg text-muted mt-4 leading-relaxed">
-                We specialise in the design, development and manufacturing of Gas gensets, Duel-fuel systems, Mobile Refuelling Units &amp; Composite Dispensing Units alongside a wider portfolio of industrial equipment and energy related solutions.
+                We specialise in the design, development and manufacturing of Gas gensets, Dual-fuel systems, Mobile Refuelling Units &amp; Composite Dispensing Units alongside a wider portfolio of industrial equipment and energy related solutions.
               </p>
               <p class="text-lg text-muted mt-4 leading-relaxed">
                 Driven by engineering expertise, continuous innovation and commitment to quality, we continue to develop solutions for diverse industrial applications across domestic and international markets.
               </p>
               <div class="flex flex-wrap gap-8 mt-8">
-                <div><strong class="about-stat">1995</strong><span class="about-stat-label">operations began</span></div>
-                <div><strong class="about-stat">~5,000</strong><span class="about-stat-label">generators annual capacity</span></div>
-                <div><strong class="about-stat">170+</strong><span class="about-stat-label">service dealers</span></div>
-                <div><strong class="about-stat">₹200 Mn</strong><span class="about-stat-label">turnover</span></div>
+                <div><strong class="about-stat" data-count-to="1995" data-count-duration="1500">1995</strong><span class="about-stat-label">operations began</span></div>
+                <div><strong class="about-stat" data-count-to="5000" data-count-group="true" data-count-prefix="~" data-count-duration="1600">~5,000</strong><span class="about-stat-label">generators annual capacity</span></div>
+                <div><strong class="about-stat" data-count-to="170" data-count-suffix="+" data-count-duration="1400">170+</strong><span class="about-stat-label">service dealers</span></div>
+                <div><strong class="about-stat" data-count-to="200" data-count-prefix="₹" data-count-suffix=" Mn" data-count-duration="1500">₹200 Mn</strong><span class="about-stat-label">turnover</span></div>
               </div>
             </div>
             <div class="lg:col-span-6">
@@ -1557,7 +1788,7 @@
         </div>
       </section>
 
-      <section class="about-founder py-20">
+      <section class="about-founder py-20" id="about-founder">
         <div class="container mx-auto px-6">
           <div class="founder-message">
             <figure class="founder-portrait founder-portrait--photo motion-card" style="--motion-delay:80ms">
@@ -1586,7 +1817,7 @@
         </div>
       </section>
 
-      <section class="about-journey py-20">
+      <section class="about-journey py-20" id="about-journey">
         <div class="container mx-auto px-6">
           <div class="max-w-3xl mb-12">
             <span class="eyebrow">Our journey</span>
@@ -1656,7 +1887,7 @@
 
       <!-- Why section photos: Pexels (free licence) — IDs 12270481, 29224559, 11157440, 16544054,
            3862129, 8961073, 5693845, 8961025 -->
-      <section class="about-why py-20">
+      <section class="about-why py-20" id="about-why">
         <div class="container mx-auto px-6">
           <div class="max-w-3xl mb-12">
             <span class="about-kicker">Why Chroma-Ator?</span>
@@ -1680,7 +1911,7 @@
         </div>
       </section>
 
-      <section class="about-purpose py-20">
+      <section class="about-purpose py-20" id="about-purpose">
         <div class="container mx-auto px-6">
           <div class="max-w-3xl mb-12">
             <span class="about-kicker">What guides us</span>
@@ -1705,7 +1936,7 @@
             <span class="intl-eyebrow">${CONTACT.international.company}</span>
             <h1>Indian Engineering.<br />Global Opportunities.</h1>
             <p class="intl-hero__lead">Taking power generation and gas-energy solutions to international markets.</p>
-            <p>Chroma-Ator International FZ LLC represents our international business presence, with a focus on developing relationships with overseas customers and business partners.</p>
+            <p>Chroma-Ator International FZ LLC is the international business arm of the Chroma-Ator group, with a focus on developing relationships with overseas customers and business partners.</p>
             <p>Building on Chroma-Ator's experience in power generation and industrial equipment, we aim to connect international requirements with suitable products, and project-related opportunities.</p>
             <p>We welcome enquiries from international buyers, importers, EPC contractors, distributors and organisations seeking long-term business collaborations.</p>
             <div class="intl-actions">
@@ -1960,7 +2191,7 @@
               <div class="intl-partner-card">Industrial Equipment Suppliers</div>
               <div class="intl-partner-card">Strategic Business &amp; Technology Partners</div>
             </div>
-            <p class="intl-partners__note">Connect with Chroma Ator International FZ LLC to discuss your requirements and explore potential opportunities.</p>
+            <p class="intl-partners__note">Connect with Chroma-Ator International FZ LLC to discuss your requirements and explore potential opportunities.</p>
             <div class="intl-actions">
               <button onclick="window.ChromaApp.openQuoteModal('International Partnership', 'I am interested in representing, distributing or sourcing Chroma-Ator products in an international market.', 'international')" class="btn-luxury">Become a Partner</button>
               <button onclick="window.ChromaApp.openQuoteModal('International Business Enquiry', 'I would like to submit an international business enquiry.', 'international')" class="btn-luxury-outline">Submit an International Enquiry</button>

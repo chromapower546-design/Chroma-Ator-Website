@@ -1523,6 +1523,13 @@ body.photo-lightbox-open { overflow: hidden; }
 .footer__bottom-right a { font-size: .8125rem; color: var(--c-muted-2); transition: color .2s; }
 .footer__bottom-right a:hover { color: var(--c-white); }
 
+/* Two-entity disclosure in the footer brand block (footer is always dark) */
+.footer__entities { display: grid; gap: 6px; margin-bottom: 18px; }
+.footer__entities-lead { font-family: var(--font-mono); font-size: .68rem; text-transform: uppercase; letter-spacing: .12em; color: #A7B8AD; }
+.footer__entity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: .8125rem; line-height: 1.45; color: #B8C8BE; }
+.footer__entity strong { color: #F2F7F4; font-weight: 600; }
+.footer__entity-region { font-family: var(--font-mono); font-size: .65rem; text-transform: uppercase; letter-spacing: .1em; color: #51C985; white-space: nowrap; }
+
 /* ============================================================
    MODALS
    ============================================================ */
@@ -2225,6 +2232,7 @@ body.photo-lightbox-open { overflow: hidden; }
   color: #078F4A;
   font-size: 2rem;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .about-stat-label {
   display: block;
@@ -4881,5 +4889,131 @@ body.catalog-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .wix-bold-text {
     animation: none;
+  }
+}
+
+/* ============================================================
+   ROUTE TRANSITIONS, SCROLL PROGRESS & SECTION DOTS
+   ============================================================ */
+@keyframes route-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.route-transition {
+  animation: route-enter 300ms cubic-bezier(.22, .61, .36, 1) both;
+}
+
+/* Thin green reading-progress bar pinned to the top of the viewport. */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  height: 3px;
+  pointer-events: none;
+  background: rgba(7, 143, 74, .1);
+}
+.scroll-progress__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #00D664 0%, #078F4A 100%);
+  box-shadow: 0 0 10px rgba(7, 143, 74, .45);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+
+/* Sticky section dots for long pages (About, International Business). */
+.section-dots {
+  position: fixed;
+  top: 50%;
+  right: clamp(14px, 1.4vw, 34px);
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid rgba(23, 37, 30, .1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .84);
+  box-shadow: 0 10px 30px rgba(23, 37, 30, .12);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transform: translateY(-50%);
+  animation: section-dots-in .45s ease .18s both;
+}
+@keyframes section-dots-in {
+  from { opacity: 0; transform: translateY(-50%) translateX(10px); }
+  to   { opacity: 1; transform: translateY(-50%) translateX(0); }
+}
+.section-dots__dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  color: #17251E;
+}
+.section-dots__mark {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(23, 37, 30, .3);
+  transition: width .25s ease, background .25s ease, transform .25s ease;
+}
+.section-dots__dot:hover .section-dots__mark {
+  background: #078F4A;
+  transform: scale(1.25);
+}
+.section-dots__dot.is-active .section-dots__mark {
+  width: 18px;
+  background: #078F4A;
+}
+.section-dots__dot:focus-visible {
+  outline: 2px solid #078F4A;
+  outline-offset: 1px;
+}
+.section-dots__label {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(16, 37, 26, .94);
+  color: #F4F8F5;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(6px, -50%);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.section-dots__dot:hover .section-dots__label,
+.section-dots__dot:focus-visible .section-dots__label {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (max-width: 1199px) {
+  .section-dots { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-transition { animation: none; }
+  .section-dots,
+  .section-dots__dot,
+  .section-dots__mark,
+  .section-dots__label {
+    animation: none;
+    transition: none;
   }
 }
